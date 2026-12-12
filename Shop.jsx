@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   ArrowRight,
   ClipboardList,
+  Link2,
   ExternalLink,
   CupSoda,
   GitCompareArrows,
@@ -10,87 +11,15 @@ import {
   Package,
   Plus,
   RefreshCw,
+  Search,
+  ZoomIn,
   ShieldCheck,
   ShoppingBag,
   Trash2,
   X,
 } from "lucide-react";
+import { families, products as items, itemLabel } from "./products.js";
 import "./shop.css";
-
-const items = [
-  {
-    id: "nepro",
-    brand: "ABBOTT",
-    name: "Nepro 肾用营养饮品",
-    shortName: "Nepro",
-    flavor: "香草味",
-    pack: "237 mL / 盒",
-    packUnit: "盒",
-    group: "肾用营养配方",
-    image: "shop-nepro.webp",
-    tone: "blush",
-    allergens: "牛奶、大豆",
-    protein: 19,
-    calories: 420,
-    sodium: 250,
-    potassium: 225,
-    phosphorus: 170,
-    fluid: 237,
-    carbs: 38,
-    ingredients:
-      "主要原料包括水、玉米糖浆固体、酪蛋白酸盐、红花籽油、菜籽油、糖和乳蛋白分离物。完整配方见原厂资料。",
-    note: "厂商将此配方用于透析人群的营养支持，需在医疗团队指导下使用。半乳糖血症患者不适用。",
-    url: "https://www.abbottnutrition.com/our-products/nepro-with-carbsteady",
-  },
-  {
-    id: "prosource",
-    brand: "MEDTRITION",
-    name: "ProSource 浓缩蛋白液",
-    shortName: "ProSource",
-    flavor: "原味",
-    pack: "30 mL / 袋",
-    packUnit: "袋",
-    group: "浓缩蛋白液",
-    image: "shop-prosource.webp",
-    tone: "honey",
-    allergens: "牛奶",
-    protein: 15,
-    calories: 60,
-    sodium: 15,
-    potassium: 14,
-    phosphorus: 49,
-    fluid: 30,
-    carbs: 0,
-    ingredients:
-      "蛋白来源为水解胶原蛋白和乳清分离蛋白。原味配方含磷酸、磷酸钠和三氯蔗糖，完整配方见原厂资料。",
-    note: "厂商将此配方用于补充蛋白质，需在医疗团队指导下使用，不能作为唯一营养来源。",
-    url: "https://www.medtrition.com/wp-content/uploads/2025/07/ProductGuide-ProSourceNocarb.pdf",
-  },
-  {
-    id: "novasource",
-    brand: "NESTLÉ HEALTH SCIENCE",
-    name: "Novasource Renal 营养配方",
-    shortName: "Novasource",
-    flavor: "香草味",
-    pack: "237 mL / 盒",
-    packUnit: "盒",
-    group: "肾用营养配方",
-    image: "shop-novasource.webp",
-    tone: "ocean",
-    allergens: "牛奶、大豆",
-    protein: 22,
-    calories: 475,
-    sodium: 220,
-    potassium: 230,
-    phosphorus: 200,
-    fluid: 237,
-    carbs: 43,
-    ingredients:
-      "主要原料包括水、玉米糖浆、菜籽油、牛奶来源的酪蛋白酸盐、大豆分离蛋白和糖。完整配方见原厂资料。",
-    note: "厂商将此配方用于包括透析患者在内、有特定营养需求的人群，需在医疗团队指导下使用。",
-    url: "https://www.nestlemedicalhub.com/products/novasource-renal",
-  },
-];
 
 const metrics = [
   ["protein", "蛋白质", "g"],
@@ -101,7 +30,7 @@ const metrics = [
   ["calories", "能量", "kcal"],
   ["carbs", "碳水化合物", "g"],
 ];
-const groups = ["全部商品", "肾用营养配方", "浓缩蛋白液"];
+const groups = ["全部商品", "肾用维生素", "肾用营养配方", "浓缩蛋白液"];
 const cartKey = "dialysis.shop.inquiry.v1";
 const historyPrefix = "dialysis.shop.quote.v1.";
 const publicTrial = import.meta.env.VITE_PUBLIC_TRIAL === "true";
@@ -185,7 +114,7 @@ function InquiryRow({ entry, busy, onRetry, onRefresh }) {
           const item = items.find((candidate) => candidate.id === line.id);
           return (
             <li key={line.id}>
-              <span>{item?.name || line.id}</span>
+              <span>{item ? itemLabel(item) : line.id}</span>
               <b>
                 {line.quantity} {item?.packUnit || "件"}
               </b>
@@ -247,7 +176,7 @@ function ProductImage({ item, className = "" }) {
     <div className={`rs-image rs-${item.tone} ${className}`}>
       <img
         src={`${import.meta.env.BASE_URL}images/${item.image}`}
-        alt={`${item.name}，${item.flavor}包装`}
+        alt={`${item.brand} ${item.name}，${item.flavor}包装`}
       />
     </div>
   );
@@ -264,7 +193,7 @@ export function ShopPreview({ onOpen }) {
       >
         <ProductImage item={item} />
         <span>
-          <small className="rs-preview-brand">ABBOTT · 雅培</small>
+          <small className="rs-preview-brand">{item.brand}</small>
           <strong>{item.name}</strong>
           <small>
             {item.flavor} · {item.pack}
@@ -293,6 +222,7 @@ function ShopDialog({ title, children, onClose }) {
       className="rs-dialog"
       aria-label={title}
       onCancel={(event) => {
+        event.stopPropagation();
         event.preventDefault();
         onClose();
       }}
@@ -487,7 +417,7 @@ function downloadInquiry(cart, region) {
       .filter((item) => cart[item.id])
       .map(
         (item) =>
-          `${item.name}（${item.flavor}）｜${item.pack}｜${cart[item.id]} ${item.packUnit}\n品牌资料：${item.url}`,
+          `${itemLabel(item)}｜${cart[item.id]} ${item.packUnit}\n品牌资料：${item.url}`,
       ),
     "",
     "请确认可购包装、商品价格、运费、税费及预计时效后提供报价。",
@@ -507,18 +437,374 @@ function downloadInquiry(cart, region) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Shop({
-  profile,
-  notify,
-  initialProductId,
-  onLog,
-  demo = false,
-}) {
+function FlavorPicker({ family, item, onPick }) {
+  if (!family || family.length < 2) return null;
+  return (
+    <div className="rs-flavors" role="group" aria-label={item.name + "口味"}>
+      {family.map((option) => (
+        <button
+          key={option.id}
+          aria-pressed={option.id === item.id}
+          type="button"
+          onClick={() => onPick(option)}
+        >
+          {option.flavor}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ProductCard({ family, item, onPick, onOpen }) {
+  return (
+    <article className="rs-product">
+      <button
+        className="rs-product-photo"
+        type="button"
+        onClick={onOpen}
+        aria-label={"查看" + item.name + "详情"}
+      >
+        <ProductImage item={item} />
+      </button>
+      <div className="rs-product-info">
+        <span className="rs-brand">
+          {item.brand}
+          {item.brandZh && " · " + item.brandZh}
+        </span>
+        <h2>{item.name}</h2>
+        <p>
+          {item.flavor} · {item.pack}
+        </p>
+        <div className="rs-facts">
+          {item.vitamins ? (
+            item.highlights.map((nutrient) => {
+              const [, value, unit] = item.vitamins.find(
+                ([name]) => name === nutrient,
+              );
+              return (
+                <span key={nutrient}>
+                  {nutrient}{" "}
+                  <b>
+                    {value} {unit}
+                  </b>
+                </span>
+              );
+            })
+          ) : (
+            <>
+              <span>
+                蛋白质 <b>{item.protein} g</b>
+              </span>
+              <span>{item.calories} kcal</span>
+            </>
+          )}
+        </div>
+        <FlavorPicker family={family} item={item} onPick={onPick} />
+        <button className="rs-text-btn" type="button" onClick={onOpen}>
+          查看标签与规格 <ArrowRight size={16} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function CopyProductLink({ item }) {
+  const [status, setStatus] = useState("");
+  const link = location.origin + location.pathname + "#shop/" + item.id;
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="rs-copy-link"
+        onClick={copyLink}
+        aria-live="polite"
+      >
+        <Link2 size={16} />
+        {status === "copied" ? "链接已复制" : "复制商品链接"}
+      </button>
+      {status === "manual" && (
+        <label className="rs-manual-link">
+          长按复制链接
+          <input
+            readOnly
+            value={link}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
+function ProductGallery({ item }) {
+  const [picture, setPicture] = useState("");
+  return (
+    <>
+      <div className="rs-gallery">
+        <button
+          type="button"
+          className="rs-enlarge"
+          aria-label="放大包装"
+          onClick={() => setPicture("front")}
+        >
+          <ProductImage item={item} />
+          <span>
+            <ZoomIn size={15} />
+            放大包装
+          </span>
+        </button>
+        {item.labelImage && (
+          <button
+            type="button"
+            className="rs-label-button"
+            onClick={() => setPicture("label")}
+          >
+            看瓶身成分表
+          </button>
+        )}
+      </div>
+      {picture && (
+        <ShopDialog
+          title={picture === "front" ? "美国版商品包装" : "原瓶成分表"}
+          onClose={() => setPicture("")}
+        >
+          {item.labelImage && (
+            <div className="rs-filters rs-image-tabs">
+              <button
+                type="button"
+                aria-pressed={picture === "front"}
+                onClick={() => setPicture("front")}
+              >
+                正面包装
+              </button>
+              <button
+                type="button"
+                aria-pressed={picture === "label"}
+                onClick={() => setPicture("label")}
+              >
+                瓶身成分表
+              </button>
+            </div>
+          )}
+          <img
+            className="rs-expanded"
+            src={
+              import.meta.env.BASE_URL +
+              "images/" +
+              (picture === "front" ? item.image : item.labelImage)
+            }
+            alt={
+              item.brand +
+              " " +
+              item.name +
+              " " +
+              (picture === "front" ? item.flavor : "瓶身成分表")
+            }
+          />
+          <p className="rs-caption">
+            {item.brand} · {item.flavor} · {item.pack}
+          </p>
+        </ShopDialog>
+      )}
+    </>
+  );
+}
+
+function SupplementTable({ products }) {
+  const rows = [
+    ...new Set(products.flatMap((p) => p.vitamins.map(([name]) => name))),
+  ];
+  return (
+    <div className="rs-table-scroll">
+      <table className="rs-table rs-supplements">
+        <caption className="rs-sr">按每片标示量对比补充剂</caption>
+        <thead>
+          <tr>
+            <th scope="col">成分</th>
+            {products.map((p) => (
+              <th key={p.id} scope="col">
+                {products.length === 1 ? "每片含量" : p.shortName}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((name) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              {products.map((p) => {
+                const row = p.vitamins.find(([n]) => n === name);
+                return <td key={p.id}>{row ? row[1] + " " + row[2] : "—"}</td>;
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ProductComparison({ startGroup, targets, demo }) {
+  const [showVitamins, setVitamins] = useState(startGroup === "肾用维生素");
+  const [pair, setPair] = useState(
+    startGroup === "浓缩蛋白液"
+      ? ["prosource", "nepro"]
+      : ["nepro", "novasource"],
+  );
+  const [supplements, setSupplements] = useState([
+    "mason-renal",
+    "dialyvite-800",
+  ]);
+  const options = items.filter(
+    (item) => Boolean(item.vitamins) === showVitamins,
+  );
+  const selection = showVitamins ? supplements : pair;
+  const products = selection.map((id) =>
+    options.find((item) => item.id === id),
+  );
+  return (
+    <>
+      <div className="rs-filters" aria-label="对比类别">
+        <button
+          type="button"
+          aria-pressed={!showVitamins}
+          onClick={() => setVitamins(false)}
+        >
+          蛋白奶和蛋白液
+        </button>
+        <button
+          type="button"
+          aria-pressed={showVitamins}
+          onClick={() => setVitamins(true)}
+        >
+          维生素
+        </button>
+      </div>
+      <div className="rs-compare-choices">
+        {products.map((product, index) => (
+          <label key={index}>
+            <ProductImage item={product} />
+            <select
+              aria-label={"选择第" + (index + 1) + "款商品"}
+              value={product.id}
+              onChange={(event) => {
+                const copy = [...selection];
+                copy[index] = event.target.value;
+                (showVitamins ? setSupplements : setPair)(copy);
+              }}
+            >
+              {options.map((option) => (
+                <option
+                  key={option.id}
+                  disabled={option.id === selection[1 - index]}
+                  value={option.id}
+                >
+                  {option.shortName}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      {showVitamins ? (
+        <>
+          <p className="rs-description">
+            按每片含量对比。“—”表示标签未单列该项。请先让透析团队核对用药，避免重复补充。
+          </p>
+          <SupplementTable products={products} />
+        </>
+      ) : (
+        <>
+          <p className="rs-description">
+            按每盒或每袋对比，请留意容量差异。每日目标来自健康档案。
+          </p>
+          <NutritionTable products={products} targets={targets} demo={demo} />
+        </>
+      )}
+      <div className="rs-source-links">
+        {products.map((item) => (
+          <a
+            className="rs-source"
+            href={item.labelUrl || item.url}
+            target="_blank"
+            rel="noreferrer"
+            key={item.id}
+          >
+            {item.shortName} 标签 <ExternalLink size={13} />
+          </a>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function readShopProduct() {
+  return items.find((item) => location.hash === "#shop/" + item.id)?.id || "";
+}
+
+function matches(item, query) {
+  const aliases =
+    item.kind === "vitamin"
+      ? "维他命 维生素"
+      : item.group === "肾用营养配方"
+        ? "蛋白奶 营养奶 营养饮品"
+        : "";
+  const index = [
+    itemLabel(item),
+    item.group,
+    aliases,
+    item.keywords,
+    item.brandZh,
+    item.shortName,
+    item.vitamins?.map(([name]) => name).join(" "),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return query
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .every((term) => index.includes(term));
+}
+
+export default function Shop({ profile, notify, onLog, demo = false }) {
   const [cart, setCart] = useState(readCart);
   const [group, setGroup] = useState(groups[0]);
-  const [panel, setPanel] = useState(() =>
-    items.some((item) => item.id === initialProductId) ? initialProductId : "",
-  );
+  const [panel, showPanel] = useState(readShopProduct);
+  const [query, setQuery] = useState("");
+  const [choices, setChoices] = useState({});
+  const visibleFamilies = families
+    .filter(([first]) => group === groups[0] || first.group === group)
+    .map((family) => ({
+      family,
+      variants: family.filter((item) => matches(item, query)),
+    }))
+    .filter(({ variants }) => variants.length);
+  function setPanel(next) {
+    const hash = items.some((item) => item.id === next)
+      ? "#shop/" + next
+      : "#shop";
+    if (location.hash !== hash && location.hash.startsWith("#shop"))
+      window.history.replaceState(window.history.state, "", hash);
+    showPanel(next);
+  }
+  useEffect(() => {
+    function syncPanel() {
+      showPanel(readShopProduct());
+      setLogging(false);
+      setQuantity(1);
+    }
+    window.addEventListener("hashchange", syncPanel);
+    return () => window.removeEventListener("hashchange", syncPanel);
+  }, []);
   const [quantity, setQuantity] = useState(1);
   const [logging, setLogging] = useState(false);
   const [region, setRegion] = useState("");
@@ -698,11 +984,17 @@ export default function Shop({
       return;
     }
     updateCart(item.id, current + value);
-    notify?.(`已将 ${value} ${item.packUnit}${item.shortName} 加入询价清单`);
+    notify?.(`已将 ${value} ${item.packUnit} ${item.shortName} 加入询价清单`);
     setPanel("cart");
   }
 
+  function pickFlavor(item) {
+    const family = families.find((options) => options.includes(item));
+    setChoices((previous) => ({ ...previous, [family[0].id]: item.id }));
+  }
+
   function openProduct(id) {
+    pickFlavor(items.find((item) => item.id === id));
     setQuantity(1);
     setLogging(false);
     setPanel(id);
@@ -712,20 +1004,27 @@ export default function Shop({
     <section className="rs-shop">
       <header className="rs-heading">
         <div>
-          <div className="rs-title-line"><h1>美国营养品代购</h1>{publicTrial && <span className="rs-trial-label">手机体验版</span>}</div>
-          <p>{publicTrial
-            ? "可对比营养标签、记录饮用量和下载询价清单。体验版未开放在线报价与下单。"
-            : "查看原厂营养标签，与透析团队确认后整理询价清单。"}</p>
+          <div className="rs-title-line">
+            <h1>美国营养品代购</h1>
+            {publicTrial && <span className="rs-trial-label">手机体验版</span>}
+          </div>
+          <p>
+            {publicTrial
+              ? "仅供询价，暂不下单。使用前请咨询透析团队。"
+              : "查看原厂营养标签，与透析团队确认后整理询价清单。"}
+          </p>
         </div>
         <div className="rs-shop-actions">
-          {!publicTrial && <button
-            type="button"
-            className="rs-outline"
-            onClick={() => openOrders("history")}
-          >
-            <ClipboardList size={17} />
-            我的询价
-          </button>}
+          {!publicTrial && (
+            <button
+              type="button"
+              className="rs-outline"
+              onClick={() => openOrders("history")}
+            >
+              <ClipboardList size={17} />
+              我的询价
+            </button>
+          )}
           <button
             type="button"
             className="rs-solid"
@@ -736,19 +1035,17 @@ export default function Shop({
           </button>
         </div>
       </header>
-      <div className="rs-toolbar">
-        <div className="rs-filters" aria-label="商品分类">
-          {groups.map((option) => (
-            <button
-              type="button"
-              aria-pressed={group === option}
-              key={option}
-              onClick={() => setGroup(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
+      <div className="rs-searchbar">
+        <label className="rs-search">
+          <Search size={18} />
+          <input
+            aria-label="搜索商品"
+            placeholder="搜品牌、商品或口味"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
         <button
           type="button"
           className="rs-outline"
@@ -758,42 +1055,66 @@ export default function Shop({
           对比营养标签
         </button>
       </div>
-      <div className="rs-grid">
-        {items
-          .filter((item) => group === groups[0] || item.group === group)
-          .map((item) => (
-            <article className="rs-product" key={item.id}>
-              <button
-                className="rs-product-photo"
-                type="button"
-                onClick={() => openProduct(item.id)}
-                aria-label={`查看${item.name}详情`}
-              >
-                <ProductImage item={item} />
-              </button>
-              <div className="rs-product-info">
-                <span className="rs-brand">{item.brand}</span>
-                <h2>{item.name}</h2>
-                <p>
-                  {item.flavor} · {item.pack}
-                </p>
-                <div className="rs-facts">
-                  <span>
-                    每份蛋白质 <b>{item.protein} g</b>
-                  </span>
-                  <span>{item.calories} kcal</span>
-                </div>
-                <button
-                  className="rs-text-btn"
-                  type="button"
-                  onClick={() => openProduct(item.id)}
-                >
-                  查看标签与规格 <ArrowRight size={16} />
-                </button>
-              </div>
-            </article>
+      <div className="rs-toolbar">
+        <div className="rs-filters" aria-label="商品分类">
+          {groups.map((option) => (
+            <button
+              type="button"
+              aria-pressed={group === option}
+              key={option}
+              onClick={() => {
+                setGroup(option);
+                setQuery("");
+              }}
+            >
+              {option === "肾用营养配方" ? "蛋白奶与配方" : option}
+            </button>
           ))}
+        </div>
+        <span className="rs-result-count" role="status">
+          {visibleFamilies.length} 款 ·{" "}
+          {visibleFamilies.reduce(
+            (count, row) => count + row.variants.length,
+            0,
+          )}{" "}
+          种规格
+        </span>
       </div>
+      <div className="rs-grid">
+        {visibleFamilies.map(({ family, variants }) => {
+          const key = family[0].id;
+          const item =
+            variants.find((option) => option.id === choices[key]) ||
+            variants[0];
+          return (
+            <ProductCard
+              key={key}
+              family={family}
+              item={item}
+              onPick={(option) => {
+                if (!matches(option, query)) setQuery("");
+                pickFlavor(option);
+              }}
+              onOpen={() => openProduct(item.id)}
+            />
+          );
+        })}
+      </div>
+      {!visibleFamilies.length && (
+        <div className="rs-empty">
+          <p>当前分类下没有找到该商品。</p>
+          <button
+            type="button"
+            className="rs-outline"
+            onClick={() => {
+              setGroup(groups[0]);
+              setQuery("");
+            }}
+          >
+            查看全部商品
+          </button>
+        </div>
+      )}
       <div className="rs-note">
         <ShieldCheck size={21} aria-hidden="true" />
         <p>
@@ -801,7 +1122,7 @@ export default function Shop({
         </p>
       </div>
 
-      {product && logging && (
+      {product && !product.vitamins && logging && (
         <ShopDialog
           key={product.id + "-log"}
           title="记录已饮用量"
@@ -828,20 +1149,53 @@ export default function Shop({
           onClose={() => setPanel("")}
         >
           <div className="rs-summary">
-            <ProductImage item={product} />
+            <ProductGallery item={product} />
             <div>
-              <span className="rs-brand">{product.brand}</span>
+              <span className="rs-brand">
+                {product.brand}
+                {product.brandZh && " · " + product.brandZh}
+              </span>
               <h3>{product.name}</h3>
               <p>
                 {product.flavor} · {product.pack}
               </p>
-              <span className="rs-pill">{product.group}</span>
+              <span className="rs-pill">
+                {product.vitamins ? product.serving : product.group}
+              </span>
+              {product.sku && (
+                <small className="rs-item-code">货号 {product.sku}</small>
+              )}
+              {product.upc && (
+                <small className="rs-item-code">UPC {product.upc}</small>
+              )}
+              {publicTrial && <CopyProductLink item={product} />}
             </div>
           </div>
-          <NutritionTable products={[product]} targets={targets} demo={demo} />
+          <FlavorPicker
+            family={families.find((f) => f.includes(product))}
+            item={product}
+            onPick={(option) => {
+              if (product.id !== option.id) openProduct(option.id);
+            }}
+          />
+          {product.vitamins ? (
+            <>
+              <div className="rs-note rs-supplement-note">
+                <ShieldCheck size={19} />
+                <p>{product.note}</p>
+              </div>
+              <SupplementTable products={[product]} />
+            </>
+          ) : (
+            <NutritionTable
+              products={[product]}
+              targets={targets}
+              demo={demo}
+            />
+          )}
           <div className="rs-allergens">
             <div>
-              <small>包装标注的过敏原</small>
+              <small>过敏原及配料提示</small>
               <strong>{product.allergens}</strong>
             </div>
             <div>
@@ -850,18 +1204,32 @@ export default function Shop({
             </div>
           </div>
           <p className="rs-body-text">{product.ingredients}</p>
-          <p className="rs-body-text">
-            {product.note} 请和营养师核对每份含量与个人饮食安排。
-          </p>
-          <a
-            className="rs-source"
-            href={product.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            查看美国原厂资料 <ExternalLink size={14} />
-          </a>
-          {onLog && (
+          {!product.vitamins && (
+            <p className="rs-body-text">
+              {product.note} 请和营养师核对每份含量与个人饮食安排。
+            </p>
+          )}
+          <div className="rs-source-links">
+            {product.labelUrl && (
+              <a
+                className="rs-source"
+                href={product.labelUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                查看原版标签 <ExternalLink size={14} />
+              </a>
+            )}
+            <a
+              className="rs-source"
+              href={product.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              查看美国原厂资料 <ExternalLink size={14} />
+            </a>
+          </div>
+          {onLog && !product.vitamins && (
             <div className="rs-intake-entry">
               <button
                 className="rs-outline"
@@ -899,23 +1267,7 @@ export default function Shop({
           title="营养标签对比"
           onClose={() => setPanel("")}
         >
-          <p className="rs-description">
-            按各自一份包装比较。个人每日目标取自健康档案，由你按透析团队的建议填写。
-          </p>
-          <NutritionTable products={items} targets={targets} demo={demo} />
-          <div className="rs-source-links">
-            {items.map((item) => (
-              <a
-                className="rs-source"
-                href={item.url}
-                target="_blank"
-                rel="noreferrer"
-                key={item.id}
-              >
-                {item.shortName} 原厂资料 <ExternalLink size={13} />
-              </a>
-            ))}
-          </div>
+          <ProductComparison startGroup={group} targets={targets} demo={demo} />
         </ShopDialog>
       )}
       {!publicTrial && panel === "history" && (
@@ -982,6 +1334,7 @@ export default function Shop({
                   <div className="rs-cart-row" key={item.id}>
                     <ProductImage item={item} />
                     <div>
+                      <small>{item.brand}</small>
                       <strong>{item.name}</strong>
                       <small>
                         {item.flavor} · {item.pack}
@@ -1053,18 +1406,20 @@ export default function Shop({
                     <ArrowDownToLine size={16} />
                     下载清单
                   </button>
-                  {!publicTrial && <button
-                    type="button"
-                    className="rs-solid"
-                    disabled={Boolean(busy) || service !== "online"}
-                    onClick={() => submitInquiry()}
-                  >
-                    {busy
-                      ? "提交中…"
-                      : service === "checking"
-                        ? "正在连接…"
-                        : "提交询价"}
-                  </button>}
+                  {!publicTrial && (
+                    <button
+                      type="button"
+                      className="rs-solid"
+                      disabled={Boolean(busy) || service !== "online"}
+                      onClick={() => submitInquiry()}
+                    >
+                      {busy
+                        ? "提交中…"
+                        : service === "checking"
+                          ? "正在连接…"
+                          : "提交询价"}
+                    </button>
+                  )}
                 </div>
               </div>
             </>

@@ -71,6 +71,7 @@ const metrics = [
   { key: "kcal", name: "能量", unit: "kcal", icon: Activity, color: "amber" },
 ];
 function getPage() {
+  if (location.hash.startsWith("#shop/")) return "shop";
   const fragment = location.hash.slice(1);
   return navigation.some((link) => link.id === fragment)
     ? fragment
@@ -523,7 +524,6 @@ function App() {
   const [pending, setPending] = useState(null);
   const [large, setLarge] = useState(readLargeMode);
   const [recipe, setRecipe] = useState(null);
-  const [product, setProduct] = useState("");
   const [toast, setToast] = useState("");
   const toastTimer = useRef();
   function notify(message) {
@@ -559,7 +559,6 @@ function App() {
     setPage(id);
     setRecipe(null);
     setPanel("");
-    setProduct("");
     setRecordType("");
     setPending(null);
     if (getPage() !== id) location.hash = id;
@@ -690,7 +689,7 @@ function App() {
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <span>
             <strong>肾伴</strong>
-            <small>RENALMATE 1.1.1</small>
+            <small>RENALMATE 1.1.2</small>
           </span>
         </button>
         <nav aria-label="主导航">
@@ -724,7 +723,7 @@ function App() {
         <button className="brand" onClick={() => changePage("overview")}>
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <strong>肾伴</strong>
-          <small>1.1.1</small>
+          <small>1.1.2</small>
         </button>
         {sizeToggle}
         <button className="mobile-account" onClick={() => setPanel("account")}>
@@ -779,8 +778,7 @@ function App() {
                 notify={notify}
                 large={large}
                 openShop={(id) => {
-                  changePage("shop");
-                  setProduct(id);
+                  location.hash = "shop/" + id;
                 }}
               />
             </>
@@ -791,7 +789,6 @@ function App() {
               profile={state.profile}
               demo={demo}
               notify={notify}
-              initialProductId={product}
               onLog={addRecord}
             />
           )}
@@ -992,7 +989,7 @@ function App() {
         </Dialog>
       )}
       {panel === "guide" && (
-        <Dialog title="肾伴 1.1.1 使用指南" onClose={() => setPanel("")}>
+        <Dialog title="肾伴 1.1.2 使用指南" onClose={() => setPanel("")}>
           <div className="guide-item">
             <CalendarDays />
             <div>
@@ -1043,7 +1040,7 @@ function App() {
               <h3>整理美国代购需求</h3>
               <p>
                 {import.meta.env.VITE_PUBLIC_TRIAL === "true"
-                  ? "手机体验版可查看包装、每份成分和过敏原，记录实际饮用量，或下载代购清单。"
+                  ? "在商城切换口味，点包装图查看标签。可分别对比维生素和营养饮品、记录实际饮用量或下载询价清单。使用前请让透析团队核对配方和用药。"
                   : "查看包装、每份成分和过敏原，加入清单后提交询价。在“我的询价”刷新商家报价，也可以下载清单另行联系。"}
               </p>
             </div>

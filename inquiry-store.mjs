@@ -1,3 +1,4 @@
+import { products, itemLabel } from "./products.js";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { link, mkdir, open, readFile, readdir, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -15,11 +16,9 @@ const dataRoot = path.resolve(
 const inquiries = path.join(dataRoot, "inquiries");
 const quotes = path.join(dataRoot, "quotes");
 
-export const labels = new Map([
-  ["nepro", "Nepro 香草味 237 mL/盒"],
-  ["prosource", "ProSource 原味 30 mL/袋"],
-  ["novasource", "Novasource Renal 香草味 237 mL/盒"],
-]);
+export const labels = new Map(
+  products.map((item) => [item.id, itemLabel(item)]),
+);
 const idPattern = /^[a-f0-9]{32}$/;
 const uuidPattern =
   /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -64,7 +63,7 @@ function normalizeRequest(input) {
     input.items.length === 0 ||
     input.items.length > labels.size
   ) {
-    throw new RequestError(400, "请从商城选择一至三款商品。");
+    throw new RequestError(400, "请从商城选择有效的商品规格。");
   }
   const seen = new Set();
   const items = input.items

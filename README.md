@@ -6,6 +6,14 @@
 
 手机可直接打开 [肾伴体验版](https://october-1030.github.io/renalmate-trial/)，也可以将同一个链接发给朋友。体验版使用示例档案，个人记录保存于各自的浏览器中。商城支持标签对比、饮用记录和清单下载。本机版另提供向商家提交询价、查看报价的功能。
 
+## 1.1.2 版美国营养品商城
+
+[打开代购商城](https://october-1030.github.io/renalmate-trial/#shop)。可按品牌或口味搜索 7 款产品的 11 种规格。切换口味会更新包装图、标签、询价项目和商品链接。维生素以每片标示量对比，饮品以每盒或每袋对比，只有饮品能记录饮用量。分享时仅复制公开的商品网址。
+
+- [Mason Natural 黄盖 100 片](https://october-1030.github.io/renalmate-trial/#shop/mason-renal) 的实物图来自 [Mason Natural](https://masonnatural.com/cdn/shop/files/1860-100.jpg?v=1771192309)，成分表来自 [NIH 膳食补充剂标签库第 336424 号标签](https://api.ods.od.nih.gov/dsld/s3/pdf/336424.pdf)。其余两款分别为 [Dialyvite 800 普通片](https://www.dialyvite.com/dialyvite%20800.html) 和 [RenaPlex 基础款](https://nephrotech.com/product/renaplex/)。
+- [Nepro 香草味](https://honestmed.com/products/nepro-with-carbsteady-therapeutic-nutritional-shake) 的图片按雅培货号 64803 核对。另有混合莓果、奶油山核桃两款。雀巢提供香草、草莓、咖啡摩卡三种口味。[Kate Farms Renal Support 1.8](https://katefarmsmedical.com/products/renal-support-1-8-vanilla/) 为美国版香草味植物蛋白配方。
+- 购买前请核对实物包装。是否需要补充、能否与现用药物或其他补充剂同用，应结合个人情况和透析团队确认。参见[美国国家肾脏基金会的饮食指南](https://www.kidney.org/kidney-topics/hemodialysis-and-your-diet)。
+
 ## 1.1.1 版中式家常食谱
 
 - [打开食谱库](https://october-1030.github.io/renalmate-trial/#food)，勾选 **只看中式** 即可查看新增的 27 道家常菜，含 4 道早餐、9 道主菜、9 道配菜和 5 道主食。可搜索食材或别名，如“西红柿”，也可以按每份钾、磷、钠、蛋白质或烹调时间排序。
