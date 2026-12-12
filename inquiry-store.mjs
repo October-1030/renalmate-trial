@@ -1,4 +1,5 @@
-import { products, itemLabel } from "./products.js";
+import { inquiryItems } from "./us-prices.js";
+import { itemLabel } from "./products.js";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { link, mkdir, open, readFile, readdir, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -17,7 +18,7 @@ const inquiries = path.join(dataRoot, "inquiries");
 const quotes = path.join(dataRoot, "quotes");
 
 export const labels = new Map(
-  products.map((item) => [item.id, itemLabel(item)]),
+  inquiryItems.map((item) => [item.id, itemLabel(item)]),
 );
 const idPattern = /^[a-f0-9]{32}$/;
 const uuidPattern =

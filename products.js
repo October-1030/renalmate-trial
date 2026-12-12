@@ -4,6 +4,7 @@ import { novasource } from "./novasource.js";
 
 const prosource = {
   id: "prosource",
+  sku: "11476",
   brand: "MEDTRITION",
   name: "ProSource 浓缩蛋白液",
   shortName: "ProSource",

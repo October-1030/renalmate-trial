@@ -19,6 +19,20 @@ import {
   X,
 } from "lucide-react";
 import { families, products as items, itemLabel } from "./products.js";
+import {
+  cartEstimate,
+  caseOption,
+  inquiryItems,
+  inquirySummary,
+  isLoose,
+  lineCents,
+  perUnitLabel,
+  priceDate,
+  retailLabel,
+  shippingNote,
+  usd,
+  usPrice,
+} from "./us-prices.js";
 import "./shop.css";
 
 const metrics = [
@@ -111,7 +125,9 @@ function InquiryRow({ entry, busy, onRetry, onRefresh }) {
       </p>
       <ul>
         {entry.items.map((line) => {
-          const item = items.find((candidate) => candidate.id === line.id);
+          const item = inquiryItems.find(
+            (candidate) => candidate.id === line.id,
+          );
           return (
             <li key={line.id}>
               <span>{item ? itemLabel(item) : line.id}</span>
@@ -157,7 +173,7 @@ function readCart() {
   try {
     const stored = JSON.parse(localStorage.getItem(cartKey));
     return Object.fromEntries(
-      items
+      inquiryItems
         .filter(
           ({ id }) =>
             Number.isInteger(stored?.[id]) &&
@@ -197,6 +213,9 @@ export function ShopPreview({ onOpen }) {
           <strong>{item.name}</strong>
           <small>
             {item.flavor} · {item.pack}
+          </small>
+          <small className="rs-preview-price">
+            美国参考价 {retailLabel(item)}
           </small>
           <span className="rs-preview-more">
             查看详情 <ArrowRight size={13} aria-hidden="true" />
@@ -407,25 +426,9 @@ function IntakeForm({ product, onLog, onBack }) {
 }
 
 function downloadInquiry(cart, region) {
-  const lines = [
-    "美国营养品代购询价清单",
-    new Date().toLocaleDateString("zh-CN"),
-    "",
-    `收货国家或地区：${region.trim() || "待确认"}`,
-    "",
-    ...items
-      .filter((item) => cart[item.id])
-      .map(
-        (item) =>
-          `${itemLabel(item)}｜${cart[item.id]} ${item.packUnit}\n品牌资料：${item.url}`,
-      ),
-    "",
-    "请确认可购包装、商品价格、运费、税费及预计时效后提供报价。",
-    "本清单用于询价，尚未下单或付款。",
-  ];
   const link = document.createElement("a");
   const url = URL.createObjectURL(
-    new Blob(["\uFEFF", lines.join("\r\n")], {
+    new Blob(["\uFEFF", inquirySummary(cart, region)], {
       type: "text/plain;charset=utf-8",
     }),
   );
@@ -455,6 +458,103 @@ function FlavorPicker({ family, item, onPick }) {
   );
 }
 
+function PriceTag({ item, detail = false }) {
+  const { cents, units, store, source } = usPrice(item);
+  return (
+    <div
+      className={detail ? "rs-price-detail" : "rs-price-card"}
+      aria-live="polite"
+    >
+      {detail && (
+        <span className="rs-price-date">美国零售参考价 · {priceDate} 核对</span>
+      )}
+      <div className="rs-price-line">
+        <strong>{usd(cents)}</strong>
+        <span>{units > 1 ? "/ 箱" : "/ 瓶"}</span>
+        {units > 1 && (
+          <b>
+            每箱 {units} {item.packUnit}
+          </b>
+        )}
+      </div>
+      {units > 1 && <span className="rs-each">{perUnitLabel(item)}</span>}
+      {detail && (
+        <>
+          <a
+            className="rs-source"
+            href={source}
+            target="_blank"
+            rel="noreferrer"
+          >
+            价格来源 · {store}
+            <ExternalLink size={13} />
+          </a>
+          <span className="rs-shipping">
+            {shippingNote}，未计税费和代购服务费。
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function InquiryAction({ product, add }) {
+  const [wholeCase, setWholeCase] = useState(true);
+  const [quantity, setQuantity] = useState(1);
+  const units = usPrice(product).units;
+  const selected = wholeCase ? caseOption(product) : product;
+  return (
+    <div className="rs-detail-action">
+      <div className="rs-ask-controls">
+        {units > 1 ? (
+          <div className="rs-order-unit" role="group" aria-label="询价单位">
+            {[true, false].map((isCase) => (
+              <button
+                type="button"
+                key={String(isCase)}
+                aria-pressed={wholeCase === isCase}
+                onClick={() => {
+                  if (wholeCase !== isCase) {
+                    setWholeCase(isCase);
+                    setQuantity(1);
+                  }
+                }}
+              >
+                {isCase ? "按箱" : "按" + product.packUnit}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <small>询价数量（瓶）</small>
+        )}
+        <Quantity
+          value={quantity}
+          onChange={setQuantity}
+          name={selected.shortName}
+        />
+      </div>
+      <div className="rs-ask-amount">
+        <small aria-live="polite">
+          {quantity} {selected.packUnit} 约 {usd(lineCents(selected, quantity))}
+        </small>
+        <button
+          type="button"
+          className="rs-solid"
+          onClick={() => add(selected, quantity)}
+        >
+          <Plus size={17} />
+          加入询价清单
+        </button>
+      </div>
+      {isLoose(selected) && (
+        <small className="rs-split">
+          散件按整箱比例估算，能否拆售及实际单价待确认。
+        </small>
+      )}
+    </div>
+  );
+}
+
 function ProductCard({ family, item, onPick, onOpen }) {
   return (
     <article className="rs-product">
@@ -475,6 +575,7 @@ function ProductCard({ family, item, onPick, onOpen }) {
         <p>
           {item.flavor} · {item.pack}
         </p>
+        <PriceTag item={item} />
         <div className="rs-facts">
           {item.vitamins ? (
             item.highlights.map((nutrient) => {
@@ -711,6 +812,10 @@ function ProductComparison({ startGroup, targets, demo }) {
                 </option>
               ))}
             </select>
+            <span className="rs-compare-price">{retailLabel(product)}</span>
+            {usPrice(product).units > 1 && (
+              <span className="rs-each">{perUnitLabel(product)}</span>
+            )}
           </label>
         ))}
       </div>
@@ -800,12 +905,10 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
     function syncPanel() {
       showPanel(readShopProduct());
       setLogging(false);
-      setQuantity(1);
     }
     window.addEventListener("hashchange", syncPanel);
     return () => window.removeEventListener("hashchange", syncPanel);
   }, []);
-  const [quantity, setQuantity] = useState(1);
   const [logging, setLogging] = useState(false);
   const [region, setRegion] = useState("");
   const [history, setHistory] = useState(readInquiries);
@@ -813,8 +916,8 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const actionLock = useRef(false);
-  const cartItems = items.filter((item) => cart[item.id]);
-  const count = cartItems.reduce((total, item) => total + cart[item.id], 0);
+  const { lines: cartLines, subtotal, loose } = cartEstimate(cart);
+  const count = cartLines.reduce((total, line) => total + line.quantity, 0);
   const product = items.find((item) => item.id === panel);
   const targets = profile?.targets || {};
 
@@ -852,10 +955,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
     actionLock.current = true;
     setNotice("");
     const selection = {
-      items: cartItems.map((item) => ({
-        id: item.id,
-        quantity: cart[item.id],
-      })),
+      items: cartLines.map(({ item, quantity }) => ({ id: item.id, quantity })),
       region: region.trim(),
     };
     let draft;
@@ -995,7 +1095,6 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
 
   function openProduct(id) {
     pickFlavor(items.find((item) => item.id === id));
-    setQuantity(1);
     setLogging(false);
     setPanel(id);
   }
@@ -1035,6 +1134,10 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
           </button>
         </div>
       </header>
+      <div className="rs-price-notice">
+        <span>美国零售参考价 · {priceDate}</span>
+        <span>{shippingNote}</span>
+      </div>
       <div className="rs-searchbar">
         <label className="rs-search">
           <Search size={18} />
@@ -1118,7 +1221,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
       <div className="rs-note">
         <ShieldCheck size={21} aria-hidden="true" />
         <p>
-          不同口味和版本的配方可能变化，请核对实际包装。代购报价需确认货源、收货地区和运费。
+          美国零售价按所选口味和包装核对，未计运费、税费和代购服务费。价格与库存会变动，询价时请再确认。
         </p>
       </div>
 
@@ -1178,6 +1281,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
               if (product.id !== option.id) openProduct(option.id);
             }}
           />
+          <PriceTag item={product} detail />
           {product.vitamins ? (
             <>
               <div className="rs-note rs-supplement-note">
@@ -1241,24 +1345,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
               </button>
             </div>
           )}
-          <div className="rs-detail-action">
-            <div>
-              <small>询价数量（{product.packUnit}）</small>
-              <Quantity
-                value={quantity}
-                onChange={setQuantity}
-                name={product.shortName}
-              />
-            </div>
-            <button
-              type="button"
-              className="rs-solid"
-              onClick={() => add(product, quantity)}
-            >
-              <Plus size={17} />
-              加入询价清单
-            </button>
-          </div>
+          <InquiryAction product={product} add={add} />
         </ShopDialog>
       )}
       {panel === "compare" && (
@@ -1314,7 +1401,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
           title="我的代购询价清单"
           onClose={() => setPanel("")}
         >
-          {cartItems.length === 0 ? (
+          {cartLines.length === 0 ? (
             <div className="rs-empty">
               <ClipboardList size={36} strokeWidth={1.4} />
               <h3>清单还是空的</h3>
@@ -1330,7 +1417,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
           ) : (
             <>
               <div className="rs-cart-list">
-                {cartItems.map((item) => (
+                {cartLines.map(({ item, quantity, cents }) => (
                   <div className="rs-cart-row" key={item.id}>
                     <ProductImage item={item} />
                     <div>
@@ -1339,8 +1426,13 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                       <small>
                         {item.flavor} · {item.pack}
                       </small>
+                      <div className="rs-line-price">
+                        {quantity} {item.packUnit} ·{" "}
+                        {isLoose(item) ? "折合约 " : ""}
+                        {usd(cents)}
+                      </div>
                       <Quantity
-                        value={cart[item.id]}
+                        value={quantity}
                         onChange={(value) => updateCart(item.id, value)}
                         name={item.shortName}
                       />
@@ -1356,6 +1448,16 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                   </div>
                 ))}
               </div>
+              <div className="rs-price-total" aria-live="polite">
+                <div>
+                  <strong>商品参考合计</strong>
+                  <strong>{usd(subtotal)}</strong>
+                </div>
+                <span>{shippingNote} · 未计税费和代购服务费</span>
+                {loose && (
+                  <span>散件按整箱比例估算，能否拆售及实际单价待确认。</span>
+                )}
+              </div>
               <label className="rs-field">
                 收货国家或地区（选填）
                 <input
@@ -1369,7 +1471,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                 <Package size={20} aria-hidden="true" />
                 <p>
                   {publicTrial
-                    ? "下载的文本文件仅包含商品、数量和收货地区，可自行发给代购方询价。"
+                    ? "下载清单包含商品、数量、参考价、价格来源和收货地区。请以商家最终报价为准。"
                     : "提交后，商家只会收到商品、数量与收货地区。健康档案和饮食记录留在本机。"}
                 </p>
               </div>

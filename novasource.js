@@ -16,6 +16,7 @@ export const novasource = [
   {
     ...formula,
     id: "novasource",
+    sku: "4390030609",
     shortName: "雀巢 香草",
     flavor: "香草味",
     image: "shop-nova-vanilla.webp",
@@ -35,6 +36,7 @@ export const novasource = [
   {
     ...formula,
     id: "novasource-strawberry",
+    sku: "4390036922",
     shortName: "雀巢 草莓",
     flavor: "草莓味",
     image: "shop-nova-strawberry.webp",
@@ -54,6 +56,7 @@ export const novasource = [
   {
     ...formula,
     id: "novasource-cafe",
+    sku: "4390018544",
     shortName: "雀巢 咖啡摩卡",
     flavor: "咖啡摩卡味",
     image: "shop-nova-cafe.webp",
