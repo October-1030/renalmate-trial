@@ -6,6 +6,13 @@
 
 手机可直接打开 [肾伴体验版](https://october-1030.github.io/renalmate-trial/)，也可以将同一个链接发给朋友。体验版使用示例档案，个人记录保存于各自的浏览器中。商城支持标签对比、饮用记录和清单下载。本机版另提供向商家提交询价、查看报价的功能。
 
+## 1.1.1 版中式家常食谱
+
+- [打开食谱库](https://october-1030.github.io/renalmate-trial/#food)，勾选 **只看中式** 即可查看新增的 27 道家常菜，含 4 道早餐、9 道主菜、9 道配菜和 5 道主食。可搜索食材或别名，如“西红柿”，也可以按每份钾、磷、钠、蛋白质或烹调时间排序。
+- 打开一道菜后，按实际吃下的量记餐。例如白菜猪肉水饺每份 8 个，点 **4 个** 会计入半份。备菜时可切换 1 份或 2 份查看食材和做法。这项切换不会改动个人记餐份量。
+- 本次液体量可按个人饮食计划单独填写。只填这道菜实际需要计入的液体总量，不会再乘份数。没有把握时留空，已另行记录的液体请勿重复计入。
+- 食谱配图为示意。排序只比较各食谱所列一份的估算值，各菜份量不同。个人饮食选择和份量请与透析团队确认。
+
 ## 1.1 版使用说明
 
 - 记真实数据时，选择 **记入我的档案**。旧版误记在示例里的数据，可从右上角档案菜单进入 **找回示例档案里的记录**，逐项确认后转入个人档案。只会列出在示例档案里自行添加的记录。
@@ -49,5 +56,6 @@ npm start
 - 腹透引流液外观与联系透析团队的提示参考美国国家肾脏基金会的 [腹膜透析手册第 18 页](https://www.kidney.org/sites/default/files/peritoneal_dialysis.pdf#page=18)。
 
 - 饮食记录、按份量计算、医护团队确认目标的设计参考 [KidneyDiet 教程](https://www.kidneydiet.com/video-tutorials/)、[myDaVita](https://davita.com/mydavita/) 和 [NIDDK 血液透析营养指南](https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/hemodialysis/eating-nutrition)。
-- 日常治疗记录参考 [Fresenius PatientHub](https://www.freseniuskidneycare.com/thriving-on-dialysis/patienthub)。六道食谱的营养与份量来自 DaVita，各详情页附原配方链接。餐盘图片为示意图。
+- 日常治疗记录参考 [Fresenius PatientHub](https://www.freseniuskidneycare.com/thriving-on-dialysis/patienthub)。原有六道食谱的营养与份量来自 DaVita，各详情页附原配方链接。
+- 27 道中式食谱按食材可食部克数和调料用量逐项估算，计入配方中的油和盐，再除以出品份数。数据源为 [美国农业部 FoodData Central，SR Legacy 2018](https://fdc.nal.usda.gov/download-datasets/) 和 [卫生福利部食品药物管理署食品营养成分资料集](https://data.gov.tw/dataset/8543)（冬瓜平均值 E62001）。食材标识见 `food-ingredients.js`。面条按无盐手擀面所用干面粉估算，米饭按无盐熟重估算。实际食材、调味和弃汤等操作会影响结果。
 - 商品标签分别来自 [Abbott Nepro](https://www.abbottnutrition.com/our-products/nepro-with-carbsteady)、[Medtrition ProSource NoCarb](https://www.medtrition.com/wp-content/uploads/2025/07/ProductGuide-ProSourceNocarb.pdf) 和 [Nestlé NOVASOURCE Renal](https://www.nestlemedicalhub.com/products/novasource-renal)。核对时请以实际口味和包装为准。

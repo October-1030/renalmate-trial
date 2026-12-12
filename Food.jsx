@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
+  ArrowDownWideNarrow,
   Bookmark,
   Clock3,
   ExternalLink,
@@ -11,12 +12,17 @@ import {
   Utensils,
   X,
 } from "lucide-react";
+import { homeRecipes } from "./chinese-food";
 import "./food.css";
 
 const baseUrl = "https://davita.com/diet-nutrition/recipes/";
 const imageBase = `${import.meta.env.BASE_URL}images/`;
 
 export const recipes = [
+  ...homeRecipes.map((recipe) => ({
+    ...recipe,
+    image: imageBase + "recipe-" + recipe.id + ".webp",
+  })),
   {
     id: "salmon",
     title: "柠香莳萝烤三文鱼",
@@ -211,13 +217,111 @@ const nutrients = [
   { key: "kcal", name: "能量", unit: "kcal" },
 ];
 
+const minerals = [
+  ["potassium", "钾"],
+  ["phosphorus", "磷"],
+  ["sodium", "钠"],
+];
+const commonAmounts = [0.5, 1, 2];
+
+function IngredientList({ recipe, servings, setServings }) {
+  return (
+    <>
+      <div className="rc-ingredients-title">
+        <h3>食材用量</h3>
+        <div role="group" aria-label="备菜份数">
+          {[1, recipe.yield].map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={n === servings}
+              onClick={() => setServings(n)}
+            >
+              {n} 份
+            </button>
+          ))}
+        </div>
+      </div>
+      <dl className="rc-ingredients">
+        {recipe.foods.map(({ key, name, grams }) => (
+          <div key={key}>
+            <dt>{name}</dt>
+            <dd>{Number(((grams * servings) / recipe.yield).toFixed(2))} 克</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="rc-ingredient-tip">
+        按这份用量可做{recipe.portions[servings === 1 ? 1 : 2]}
+        。备菜份数与上方的实际食用量分开计算。
+      </p>
+    </>
+  );
+}
+
+function RecipeSource({ recipe }) {
+  if (!recipe.foods)
+    return (
+      <footer className="rc-source">
+        <a href={recipe.source} target="_blank" rel="noreferrer">
+          查看 DaVita 原食谱 <ExternalLink size={13} />
+        </a>
+        <p>营养数值按原方估算，可与个人饮食目标对照。配图为菜品示意。</p>
+      </footer>
+    );
+  return (
+    <footer className="rc-source">
+      <details>
+        <summary>营养估算方法与食材来源</summary>
+        <p>
+          按食材可食部的克重换算，合计后除以 {recipe.yield}{" "}
+          得出每份估算值。油和调料按配方全量计入，未扣除焯水、弃汤等造成的损失。品种、用盐量和实际做法都会影响结果。
+        </p>
+        <p>
+          点击食材查阅成分数据。
+          {recipe.items.winterMelon
+            ? "冬瓜采用台湾食药署的去皮生冬瓜平均值，其他食材"
+            : "食材"}
+          采用美国农业部 FoodData Central 数据。
+        </p>
+        <div className="rc-source-items">
+          {recipe.foods.map(({ name, key, fdc, tfda }) => (
+            <a
+              key={key}
+              href={
+                tfda
+                  ? "https://data.gov.tw/dataset/8543"
+                  : "https://fdc.nal.usda.gov/food-details/" +
+                    fdc +
+                    "/nutrients"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              {name.split("（")[0]}
+              {tfda && " · 台湾食药署 食品营养成分资料集 " + tfda}
+              <ExternalLink size={12} />
+            </a>
+          ))}
+        </div>
+      </details>
+      <p>
+        肾伴家常食谱，配图为示意。请按透析团队给出的个人目标选菜和确定份量。
+      </p>
+    </footer>
+  );
+}
+
 export function RecipeDialog({ recipe, onClose, onLog }) {
   const dialog = useRef(null);
   const [portion, setPortion] = useState("1");
+  const [liquid, setLiquid] = useState("");
+  const [servings, setServings] = useState(recipe?.yield);
   const { favorites, toggleFavorite } = useRecipeFavorites();
   useEffect(() => {
     if (!recipe) return;
     setPortion("1");
+    setLiquid("");
+    setServings(recipe.yield);
     const element = dialog.current;
     element.showModal();
     const priorOverflow = document.body.style.overflow;
@@ -229,7 +333,7 @@ export function RecipeDialog({ recipe, onClose, onLog }) {
   }, [recipe]);
   if (!recipe) return null;
   const amount = Number(portion);
-  const valid = Number.isFinite(amount) && amount > 0 && amount <= 100;
+  const valid = Number.isFinite(amount) && amount >= 0.01 && amount <= 100;
   const scaled = (key) =>
     valid && Number.isFinite(recipe[key])
       ? Math.round(recipe[key] * amount * 100) / 100
@@ -247,7 +351,11 @@ export function RecipeDialog({ recipe, onClose, onLog }) {
     onLog({
       type: "meal",
       name: recipe.title + " · " + amount + " 份",
+      ...(recipe.portions && commonAmounts.includes(amount)
+        ? { portion: recipe.portions[commonAmounts.indexOf(amount)] }
+        : {}),
       ...values,
+      fluid: liquid === "" ? values.fluid : Number(liquid),
     });
     onClose();
   }
@@ -278,7 +386,10 @@ export function RecipeDialog({ recipe, onClose, onLog }) {
         <div className="rc-dialog-content">
           <div className="rc-dialog-title">
             <div>
-              <span className="rc-dish-category">{recipe.category}</span>
+              <span className="rc-dish-category">
+                {recipe.foods && "中式家常 · "}
+                {recipe.category}
+              </span>
               <h2 id="rc-recipe-name">{recipe.title}</h2>
             </div>
             <button
@@ -346,7 +457,36 @@ export function RecipeDialog({ recipe, onClose, onLog }) {
                 </button>
               </div>
             </div>
-            <div className="rc-nutrient-grid" aria-live="polite">
+            {recipe.portions && (
+              <div
+                className="rc-quick-portions"
+                role="group"
+                aria-label="常用食用量"
+              >
+                {recipe.portions.map((text, index) => {
+                  const fraction = commonAmounts[index];
+                  return (
+                    <button
+                      key={text}
+                      type="button"
+                      aria-pressed={amount === fraction}
+                      onClick={() => setPortion(String(fraction))}
+                    >
+                      {text}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="rc-amount-note">
+              以下为所选份量的估算值
+              {recipe.portions?.[2] === "整盘" ? "，整盘按 2 份计算。" : "。"}
+            </p>
+            <div
+              className="rc-nutrient-grid"
+              aria-live="polite"
+              aria-label="所选份量营养估算"
+            >
               {nutrients.map(({ key, name, unit }) => (
                 <div key={key}>
                   <span>{name}</span>
@@ -356,22 +496,49 @@ export function RecipeDialog({ recipe, onClose, onLog }) {
                 </div>
               ))}
             </div>
+            {recipe.fluidNote && (
+              <p className="rc-fluid-note">{recipe.fluidNote}</p>
+            )}
+            <label className="rc-meal-fluid">
+              本次液体（mL）
+              <input
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                value={liquid}
+                onChange={(e) => setLiquid(e.target.value)}
+                placeholder="选填，未知留空"
+              />
+            </label>
             <button className="rc-log-button" type="submit" disabled={!valid}>
               <Plus size={17} />
               计入今日饮食
             </button>
           </form>
           <section className="rc-detail-section">
-            <h3>
-              食材 <small>原方共 {recipe.yield} 份</small>
-            </h3>
-            <p>{recipe.ingredients}</p>
+            {recipe.foods ? (
+              <IngredientList
+                recipe={recipe}
+                servings={servings}
+                setServings={setServings}
+              />
+            ) : (
+              <>
+                <h3>
+                  食材 <small>原方共 {recipe.yield} 份</small>
+                </h3>
+                <p>{recipe.ingredients}</p>
+              </>
+            )}
           </section>
           <section className="rc-detail-section">
-            <h3>做法</h3>
+            <h3>做法{recipe.foods && <small>按 {servings} 份备菜</small>}</h3>
             <ol>
-              {recipe.steps.map((step) => (
-                <li key={step}>{step}</li>
+              {recipe.steps.map((step, index) => (
+                <li key={index}>
+                  {typeof step === "function" ? step(servings) : step}
+                </li>
               ))}
             </ol>
           </section>
@@ -379,12 +546,10 @@ export function RecipeDialog({ recipe, onClose, onLog }) {
             <h3>过敏原核对</h3>
             <p>{recipe.allergens}</p>
           </section>
-          <footer className="rc-source">
-            <a href={recipe.source} target="_blank" rel="noreferrer">
-              查看 DaVita 原食谱 <ExternalLink size={13} />
-            </a>
-            <p>营养数值按原方估算，可与个人饮食目标对照。配图为菜品示意。</p>
-          </footer>
+          <RecipeSource recipe={recipe} />
+          <button type="button" className="rc-return" onClick={onClose}>
+            返回浏览
+          </button>
         </div>
       </article>
     </dialog>
@@ -400,6 +565,8 @@ export default function Food({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("全部");
   const [onlySaved, setOnlySaved] = useState(false);
+  const [chineseOnly, setChineseOnly] = useState(false);
+  const [sortBy, setSortBy] = useState("");
   const [selected, setSelected] = useState(null);
   const { favorites, toggleFavorite } = useRecipeFavorites();
   useEffect(() => {
@@ -410,34 +577,53 @@ export default function Food({
     if (match) setSelected(match);
     onRecipeConsumed?.();
   }, [initialRecipe, onRecipeConsumed]);
-  const keyword = query.trim().toLowerCase();
+  const keywords = query.trim().toLowerCase().split(/\s+/);
   const filtered = recipes.filter(
     (recipe) =>
       (!onlySaved || favorites.includes(recipe.id)) &&
+      (!chineseOnly || recipe.foods) &&
       (category === "全部" || recipe.category === category) &&
-      (recipe.title + recipe.ingredients + recipe.originalTitle)
-        .toLowerCase()
-        .includes(keyword),
+      keywords.every((word) =>
+        [
+          recipe.title,
+          recipe.ingredients,
+          recipe.originalTitle,
+          recipe.aliases,
+          recipe.category,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(word),
+      ),
   );
+  if (sortBy)
+    filtered.sort((a, b) => {
+      if (a[sortBy] == null || b[sortBy] == null)
+        return Number(a[sortBy] == null) - Number(b[sortBy] == null);
+      return (a[sortBy] - b[sortBy]) * (sortBy === "protein" ? -1 : 1);
+    });
   function resetFilters() {
     setQuery("");
     setCategory("全部");
     setOnlySaved(false);
+    setChineseOnly(false);
+    setSortBy("");
   }
   return (
     <div className="rc-food-page">
       <header className="rc-food-heading">
         <div>
           <h1>饮食管理</h1>
-          <p>查看每份食物的营养，按实际食用量记录。</p>
+          <p>
+            {recipes.length} 道食谱，含 {homeRecipes.length} 道中式家常菜
+          </p>
         </div>
         <button
           className={"rc-saved-tab" + (onlySaved ? " rc-active" : "")}
           aria-pressed={onlySaved}
           onClick={() => {
+            resetFilters();
             setOnlySaved(!onlySaved);
-            setCategory("全部");
-            setQuery("");
           }}
         >
           <Bookmark size={17} fill={onlySaved ? "currentColor" : "none"} />
@@ -452,14 +638,14 @@ export default function Food({
             <input
               type="search"
               aria-label="搜索菜名或食材"
-              placeholder="搜索菜名或食材"
+              placeholder="菜名或食材"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </label>
         </div>
         <div className="rc-filters" role="group" aria-label="筛选食谱类别">
-          {["全部", "主菜", "配菜", "主食", "加餐"].map((item) => (
+          {["全部", "早餐", "主菜", "配菜", "主食", "加餐"].map((item) => (
             <button
               key={item}
               aria-pressed={category === item}
@@ -470,6 +656,36 @@ export default function Food({
             </button>
           ))}
         </div>
+        <div className="rc-refine">
+          <label className="rc-chinese">
+            <input
+              type="checkbox"
+              checked={chineseOnly}
+              onChange={(e) => setChineseOnly(e.target.checked)}
+            />
+            只看中式
+          </label>
+          <label className="rc-sort">
+            <ArrowDownWideNarrow size={16} />
+            <select
+              aria-label="食谱排序"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="">默认排序</option>
+              {minerals.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}从低到高
+                </option>
+              ))}
+              <option value="protein">蛋白质从高到低</option>
+              <option value="minutes">用时从短到长</option>
+            </select>
+          </label>
+        </div>
+        <p className="rc-results" aria-live="polite">
+          已找到 {filtered.length} 道 · 每份营养估算，钾、磷、钠单位为 mg
+        </p>
         {filtered.length ? (
           <div className="rc-recipe-grid">
             {filtered.map((recipe) => {
@@ -493,12 +709,28 @@ export default function Food({
                         </span>
                       </div>
                       <h3>{recipe.title}</h3>
+                      {recipe.portions && (
+                        <p className="rc-portion-size">
+                          每份 {recipe.portions[1]}
+                        </p>
+                      )}
                       <div className="rc-card-bottom">
                         <span>
                           <Flame size={14} /> {recipe.kcal} kcal
                         </span>
                         <span>蛋白质 {recipe.protein} g</span>
                         <ArrowUpRight size={16} />
+                      </div>
+                      <div className="rc-minerals">
+                        {minerals.map(([key, label]) => (
+                          <span
+                            key={key}
+                            className={sortBy === key ? "rc-focus" : ""}
+                          >
+                            {label}
+                            <b>{recipe[key] ?? "—"}</b>
+                          </span>
+                        ))}
                       </div>
                     </div>
                   </button>

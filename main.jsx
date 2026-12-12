@@ -34,8 +34,10 @@ import {
   Type,
   FolderInput,
   SmilePlus,
+  RefreshCw,
 } from "lucide-react";
 import Food, { recipes, RecipeDialog, useRecipeFavorites } from "./Food";
+import { dailyRecipes } from "./chinese-food";
 import Shop, { ShopPreview } from "./Shop";
 import { HealthPage, ProfilePage, RecordDialog, recordDetails } from "./Health";
 import { DailyCare } from "./DailyCare";
@@ -212,6 +214,7 @@ function Dashboard({
   const totals = totalsFor(todayRows);
   const nextDate = next && asDay(next.date);
   const { favorites, toggleFavorite } = useRecipeFavorites();
+  const [rotation, setRotation] = useState(0);
   const recent = [...state.records]
     .sort((a, b) =>
       (b.date + " " + (b.time || "")).localeCompare(
@@ -311,15 +314,27 @@ function Dashboard({
           </button>
         </section>
         <section className="surface recipe-panel">
-          <CardHeading
-            icon={Utensils}
-            action="全部食谱"
-            onAction={() => changePage("food")}
-          >
-            精选食谱
-          </CardHeading>
-          <div className="featured-recipes">
-            {recipes.slice(0, 3).map((r) => (
+          <div className="card-heading">
+            <h2>
+              <Utensils className="heading-icon" size={20} />
+              中式家常菜
+            </h2>
+            <div className="rc-home-actions">
+              <button
+                className="text-link"
+                onClick={() => setRotation((i) => i + 1)}
+              >
+                <RefreshCw size={14} />
+                换一组
+              </button>
+              <button className="text-link" onClick={() => changePage("food")}>
+                全部食谱
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+          <div className="featured-recipes" aria-live="polite">
+            {dailyRecipes(recipes, day, rotation).map((r) => (
               <article className="featured-recipe" key={r.id}>
                 <div className="recipe-photo-wrap">
                   <button
@@ -675,7 +690,7 @@ function App() {
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <span>
             <strong>肾伴</strong>
-            <small>RENALMATE 1.1</small>
+            <small>RENALMATE 1.1.1</small>
           </span>
         </button>
         <nav aria-label="主导航">
@@ -709,7 +724,7 @@ function App() {
         <button className="brand" onClick={() => changePage("overview")}>
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <strong>肾伴</strong>
-          <small>1.1</small>
+          <small>1.1.1</small>
         </button>
         {sizeToggle}
         <button className="mobile-account" onClick={() => setPanel("account")}>
@@ -977,7 +992,7 @@ function App() {
         </Dialog>
       )}
       {panel === "guide" && (
-        <Dialog title="肾伴 1.1 使用指南" onClose={() => setPanel("")}>
+        <Dialog title="肾伴 1.1.1 使用指南" onClose={() => setPanel("")}>
           <div className="guide-item">
             <CalendarDays />
             <div>
@@ -1002,7 +1017,7 @@ function App() {
             <div>
               <h3>从日常饮食开始</h3>
               <p>
-                在食谱详情中选择实际吃下的份量即可记餐。也可以用“添加记录”登记饮水、体重和血压。
+                按食材搜索家常菜，或按每份钾、磷、钠含量排序。点开食谱后，可按盘、碗或个数选择吃下的量。备菜份数只影响用料表，记餐时请核对实际食用量。
               </p>
             </div>
           </div>

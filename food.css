@@ -566,3 +566,421 @@
     transform: none;
   }
 }
+
+.rc-home-actions,
+.rc-refine,
+.rc-chinese,
+.rc-sort,
+.rc-quick-portions,
+.rc-ingredients-title,
+.rc-ingredients-title > div,
+.rc-meal-fluid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rc-home-actions {
+  gap: 12px;
+}
+.recipe-panel .card-heading {
+  flex-wrap: wrap;
+}
+.recipe-panel .card-heading .text-link {
+  min-height: 34px;
+}
+.rc-filters {
+  margin: 16px 0 10px;
+}
+.rc-refine,
+.rc-meal-fluid,
+.rc-ingredients-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rc-chinese {
+  color: var(--rc-ink);
+  font-size: 14px;
+  cursor: pointer;
+  min-height: 42px;
+}
+.rc-chinese input {
+  accent-color: var(--rc-green);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.rc-sort {
+  gap: 4px;
+  color: var(--rc-green);
+  font-weight: 600;
+  border-radius: 9px;
+  background: #f1f7f2;
+  padding: 0 9px;
+  font-size: 14px;
+}
+.rc-sort select {
+  min-height: 38px;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.rc-results {
+  margin: 8px 0 15px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #566d62;
+}
+.rc-card-open {
+  height: 100%;
+}
+.rc-card-body h3 {
+  margin-bottom: 6px;
+}
+.rc-portion-size {
+  color: var(--rc-muted);
+  font-size: 13px;
+  margin: 0 0 7px;
+}
+.rc-minerals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e4ede6;
+  font-size: 13px;
+  color: #566d62;
+}
+.rc-minerals span {
+  text-align: center;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 6px;
+}
+.rc-minerals b {
+  color: #203e32;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+.rc-minerals .rc-focus,
+.rc-minerals .rc-focus b {
+  color: #116348;
+  background: #e4f3e9;
+}
+.rc-quick-portions {
+  margin-top: 12px;
+  gap: 6px;
+}
+.rc-quick-portions button,
+.rc-ingredients-title button {
+  border: 1px solid #d1e3d6;
+  background: white;
+  color: #245641;
+  border-radius: 9px;
+  min-height: 38px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+.rc-quick-portions button {
+  flex: 1;
+}
+.rc-quick-portions [aria-pressed="true"],
+.rc-ingredients-title [aria-pressed="true"] {
+  background: #1b765a;
+  border-color: #1b765a;
+  color: white;
+}
+.rc-portion-form .rc-stepper input {
+  width: 54px;
+}
+.rc-portion-form .rc-stepper button {
+  width: 33px;
+  height: 36px;
+}
+.rc-portion-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rc-portion-head .rc-stepper {
+  margin-left: auto;
+}
+.rc-meal-fluid {
+  font-size: 14px;
+  color: #375c4d;
+  margin-bottom: 14px;
+  gap: 6px;
+}
+.rc-meal-fluid input {
+  flex: 1;
+  min-width: 118px;
+  max-width: 175px;
+  padding: 9px;
+  font-size: 14px;
+  background: #fff;
+  border: 1px solid var(--rc-line);
+  border-radius: 8px;
+  color: var(--rc-ink);
+}
+.rc-fluid-note,
+.rc-detail-section p.rc-ingredient-tip {
+  color: #526a5e;
+  line-height: 1.65;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.rc-amount-note {
+  font-size: 12px;
+  color: #526a5e;
+  margin-top: 12px;
+}
+.rc-amount-note + .rc-nutrient-grid {
+  margin-top: 7px;
+}
+.large-mode .rc-amount-note {
+  font-size: 16px;
+}
+.rc-ingredients-title h3 {
+  margin-bottom: 0;
+}
+.rc-ingredients-title > div {
+  gap: 5px;
+}
+.rc-ingredients {
+  margin: 10px 0;
+  color: #345344;
+  font-size: 14px;
+}
+.rc-ingredients > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid #e6eee9;
+}
+.rc-ingredients dd {
+  white-space: nowrap;
+  font-weight: 650;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rc-source summary {
+  color: #186047;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+  padding-block: 6px;
+}
+.rc-source-items {
+  display: flex;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.rc-recipe-dialog .rc-return {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 44px;
+  background: white;
+  border: 1px solid var(--rc-line);
+  border-radius: 10px;
+  color: var(--rc-green);
+  font-size: 16px;
+}
+.rc-recipe-dialog .rc-source-items a {
+  padding: 4px 0;
+  text-underline-offset: 3px;
+}
+.large-mode
+  :is(
+    .rc-chinese,
+    .rc-sort,
+    .rc-meal-fluid,
+    .rc-meal-fluid input,
+    .rc-quick-portions button,
+    .rc-ingredients-title button,
+    .rc-ingredients,
+    .rc-portion-size,
+    .rc-portion-head label,
+    .rc-stepper input
+  ) {
+  font-size: 17px;
+}
+.large-mode
+  :is(
+    .rc-results,
+    .rc-minerals,
+    .rc-minerals b,
+    .rc-fluid-note,
+    .rc-detail-section p.rc-ingredient-tip,
+    .rc-source summary
+  ) {
+  font-size: 16px;
+}
+.large-mode
+  :is(
+    .rc-ingredients-title button,
+    .rc-quick-portions button,
+    .rc-sort select,
+    .rc-meal-fluid input,
+    .rc-stepper button
+  ) {
+  min-height: 46px;
+}
+.large-mode .rc-chinese input {
+  width: 22px;
+  height: 22px;
+}
+.large-mode .rc-fav-button {
+  width: 42px;
+  height: 42px;
+}
+@container (max-width:790px) {
+  .rc-minerals span {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+@media (max-width: 650px) {
+  .rc-food-heading {
+    margin-bottom: 16px;
+    column-gap: 6px;
+  }
+  .rc-food-heading p {
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  .rc-filters {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    margin: 13px 0 6px;
+  }
+  .rc-filters button {
+    padding: 6px 0;
+    font-size: 14px;
+    min-height: 38px;
+  }
+  .rc-results {
+    font-size: 12px;
+    margin: 6px 0 12px;
+  }
+  .rc-card-open img {
+    aspect-ratio: 1.44;
+  }
+  .rc-card-body {
+    padding: 10px 9px;
+  }
+  .rc-card-body h3 {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .rc-card-sub .rc-dish-category {
+    font-size: 11px;
+  }
+  .rc-card-bottom {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .rc-card-bottom span {
+    gap: 3px;
+  }
+  .rc-card-bottom span:first-child svg {
+    display: none;
+  }
+  .rc-portion-size {
+    font-size: 12px;
+    margin-bottom: 5px;
+  }
+  .rc-minerals {
+    font-size: 12px;
+    margin-top: 8px;
+    padding-top: 7px;
+  }
+  .rc-minerals b {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .rc-fav-button {
+    width: 34px;
+    height: 34px;
+  }
+  .rc-home-actions {
+    gap: 8px;
+  }
+  .rc-portion-form {
+    padding: 13px;
+  }
+  .rc-quick-portions button {
+    padding-inline: 6px;
+  }
+  .rc-portion-head label {
+    font-size: 14px;
+  }
+  .rc-nutrient-grid {
+    margin-block: 14px;
+  }
+  .rc-nutrient-grid strong {
+    font-size: 15px;
+  }
+  .rc-meal-fluid input {
+    font-size: 16px;
+    padding: 8px;
+  }
+  .large-mode .rc-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .large-mode .rc-minerals span {
+    flex-direction: row;
+  }
+  .large-mode .rc-food-heading p {
+    font-size: 16px;
+  }
+}
+@media (min-width: 461px) and (max-width: 650px) {
+  .large-mode .rc-minerals span {
+    flex-direction: column;
+  }
+}
+@media (max-width: 374px) {
+  .rc-home-actions {
+    gap: 6px;
+  }
+  .recipe-panel .card-heading h2 {
+    font-size: 17px;
+  }
+  .recipe-panel .card-heading h2 svg {
+    display: none;
+  }
+  .rc-search {
+    width: 58%;
+    gap: 5px;
+  }
+  .rc-food-page .rc-saved-tab {
+    padding: 8px 6px;
+  }
+  .rc-filters {
+    gap: 3px;
+  }
+  .rc-portion-head .rc-stepper {
+    margin-left: 0;
+  }
+  .rc-portion-form .rc-stepper button {
+    width: 27px;
+  }
+  .rc-portion-form .rc-stepper input {
+    width: 45px;
+  }
+  .rc-meal-fluid input {
+    max-width: 100%;
+  }
+  .rc-minerals span {
+    flex-direction: row;
+  }
+}
