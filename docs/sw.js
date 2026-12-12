@@ -1,12 +1,13 @@
 
 const scope = self.registration.scope;
 const cachePrefix = 'renalmate-shell:' + scope + ':';
-const cacheName = cachePrefix + "0ea6a8405f51";
-const assets = ["brand.svg","icon-192.png","icon-512.png","images/recipe-apple.webp","images/recipe-berries.webp","images/recipe-pancakes.webp","images/recipe-rice.webp","images/recipe-salad.webp","images/recipe-salmon.webp","images/salmon-hero.webp","images/shop-nepro.webp","images/shop-novasource.webp","images/shop-prosource.webp","manifest.webmanifest","assets/index-JOKnxuGZ.css","assets/index-CP2kaGuY.js","index.html"].map(file => new URL(file, scope).href);
+const cacheName = cachePrefix + "bd1f6a4133ef";
+const assets = ["brand.svg","icon-192.png","icon-512.png","images/recipe-apple.webp","images/recipe-berries.webp","images/recipe-pancakes.webp","images/recipe-rice.webp","images/recipe-salad.webp","images/recipe-salmon.webp","images/salmon-hero.webp","images/shop-nepro.webp","images/shop-novasource.webp","images/shop-prosource.webp","manifest.webmanifest","assets/index-WMJr59EB.css","assets/index-DZMWfXMa.js","index.html"].map(file => new URL(file, scope).href);
 const home = new URL('index.html', scope).href;
 const api = new URL('api/', scope).href;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
+  const fresh = assets.map(url => new Request(url, { cache: 'reload' }));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(fresh)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(

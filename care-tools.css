@@ -1,0 +1,717 @@
+/* 1.1 daily actions and account choices */
+.overview-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+.overview-content .dc-grid {
+  margin-bottom: 0;
+}
+.sidebar .brand small {
+  letter-spacing: 1.5px;
+}
+.sidebar {
+  overflow-y: auto;
+}
+.rm-toast {
+  pointer-events: none;
+  width: max-content;
+}
+.nav-short {
+  display: none;
+}
+.size-toggle,
+.recover-option,
+.speech-controls button,
+.voice-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid #cfdfd6;
+  background: white;
+  color: #155f4e;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 7px 12px;
+}
+.size-toggle[aria-pressed="true"],
+.size-toggle:hover,
+.recover-option:hover,
+.voice-start {
+  background: #e4f2ea;
+}
+.sidebar .size-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-left: 14px;
+}
+.mobile-brandbar .brand small {
+  font: 700 11px Arial;
+  letter-spacing: 0;
+  margin: 6px 0 0 -4px;
+  color: var(--green);
+}
+.mobile-brandbar .size-toggle {
+  font-size: 13px;
+  padding: 6px 10px;
+  gap: 6px;
+  min-height: 38px;
+}
+.mobile-brandbar .mobile-account {
+  min-height: 38px;
+  padding: 0;
+  font-size: 13px;
+}
+.care-links,
+.speech-controls {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.care-links button {
+  background: white;
+  box-shadow: 0 2px 5px #143c2803;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  gap: 11px;
+  color: #233c31;
+  font-size: 15px;
+  font-weight: 650;
+}
+.care-links svg {
+  background: #e6f5ee;
+  color: #117356;
+  border-radius: 11px;
+  padding: 8px;
+  width: 36px;
+  height: 36px;
+}
+.care-links button:nth-child(2) svg {
+  color: #a8552c;
+  background: #ffefe2;
+}
+.care-links button:nth-child(3) svg {
+  color: #6450a4;
+  background: #f1edff;
+}
+.care-links button:hover,
+.speech-controls button:hover {
+  border-color: #91b6a3;
+  background: #fcfffd;
+}
+.speech-controls {
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+}
+.speech-controls button {
+  background: #eaf5ee;
+  color: #115d46;
+  border-color: #d2e7db;
+  min-height: 48px;
+}
+.hh-page > .care-links {
+  margin-bottom: 16px;
+}
+.metric-missing {
+  display: block;
+  margin-top: 8px;
+  color: #705233;
+  font-size: 12px;
+}
+.storage-alert {
+  margin-bottom: 14px;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff1de;
+  color: #83421d;
+}
+.rm-dialog button:disabled {
+  opacity: 0.55;
+}
+.pending-entry {
+  background: #f1f6f3;
+  padding: 13px;
+  border-radius: 8px;
+  margin: 12px 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.choose-personal {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+}
+.choose-personal + .account-option {
+  justify-content: center;
+  color: #4b685c;
+  background: white;
+}
+.recover-option {
+  margin: 10px 0 16px;
+  width: 100%;
+}
+.recovery-list label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.65;
+  padding: 13px 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.recovery-list input {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  accent-color: var(--green);
+}
+.recovery-list small {
+  display: block;
+  color: #53675d;
+}
+#session-schedule {
+  scroll-margin-top: 18px;
+}
+.voice-water {
+  display: grid;
+  gap: 14px;
+}
+.voice-water .dialog-copy {
+  margin: 0;
+}
+.voice-water [role="status"]:empty {
+  display: none;
+}
+.voice-water [role="status"] {
+  color: #874c23;
+}
+.voice-water label,
+.cal-edit label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 550;
+}
+.voice-water input,
+.cal-edit input {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  padding: 9px;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid #c4d7ce;
+  height: 46px;
+}
+.voice-water button {
+  min-height: 52px;
+}
+/* Monthly schedule */
+.calendar-dialog {
+  max-width: min(494px, calc(100vw - 20px));
+  max-height: 94dvh;
+}
+.calendar-view {
+  font-size: 14px;
+}
+.cal-settings,
+.cal-month,
+.cal-controls,
+.cal-extras,
+.cal-key,
+.cal-key span,
+.cal-dots,
+.cal-detail p,
+.cal-detail h3,
+.calendar-view button,
+.cal-extras a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-settings,
+.cal-detail h3 {
+  justify-content: space-between;
+}
+.cal-settings {
+  color: #527266;
+  margin-bottom: 9px;
+}
+.calendar-view button:not(.primary-button),
+.cal-extras a {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #14634e;
+  font-weight: 600;
+  text-decoration: none;
+}
+.calendar-view button,
+.cal-extras a {
+  justify-content: center;
+  min-height: 38px;
+}
+.cal-month {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-bottom: 6px;
+}
+.cal-month strong {
+  font-size: 17px;
+  padding-inline: 6px;
+}
+.cal-month button {
+  width: 40px;
+  border-radius: 8px;
+}
+.cal-month svg {
+  width: 19px;
+}
+.cal-month .cal-today {
+  margin-left: auto;
+  background: #e7f4ea;
+  width: 54px;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px 2px;
+}
+.cal-weekday {
+  text-align: center;
+  color: #576e64;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.cal-grid .cal-day:not(.primary-button) {
+  min-width: 0;
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding-bottom: 6px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 550;
+  min-height: 42px;
+}
+.cal-grid .cal-day[aria-current="date"] {
+  border-color: var(--green);
+}
+.cal-month button:hover,
+.cal-grid .cal-day:hover {
+  background: #eef7f1;
+}
+.cal-grid .cal-day[aria-pressed="true"] {
+  background: #14795f;
+  color: white;
+}
+.cal-dots {
+  position: absolute;
+  bottom: 5px;
+  gap: 3px;
+}
+.cal-dots i,
+.cal-key i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: #d07826;
+  border-radius: 50%;
+}
+.cal-dots i.done,
+.cal-key i.done {
+  background: #108060;
+}
+.cal-day[aria-pressed="true"] i {
+  background: #ffd393;
+}
+.cal-day[aria-pressed="true"] i.done {
+  background: #fff;
+}
+.cal-key {
+  justify-content: center;
+  gap: 20px;
+  color: #516b5e;
+  font-size: 13px;
+  margin: 12px 0 15px;
+}
+.cal-detail {
+  background: #f5f8f5;
+  border-radius: 14px;
+  padding: 15px 16px;
+  overflow-wrap: anywhere;
+}
+.cal-detail h3 {
+  font-size: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.cal-detail h3 small {
+  color: #845120;
+}
+.cal-detail p {
+  margin-block: 4px;
+  line-height: 1.6;
+  color: #405f50;
+}
+.cal-controls,
+.cal-extras {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cal-controls button:not(.primary-button) {
+  border: 1px solid #c8dbcf;
+  background: white;
+  padding: 8px 10px;
+  border-radius: 9px;
+}
+.cal-controls button {
+  flex: auto;
+  font-size: 14px;
+  min-height: 42px;
+}
+.cal-controls button:hover:not(.primary-button) {
+  background: #e3f1e8;
+}
+.cal-extras:empty {
+  display: none;
+}
+.cal-extras {
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 4px 12px;
+}
+.cal-extras button:first-child:not(:only-child) {
+  color: #875226;
+}
+.cal-footnote {
+  font-size: 13px;
+}
+.cal-edit {
+  display: grid;
+  gap: 10px;
+}
+.cal-edit input[type="time"] {
+  appearance: none;
+  text-align: left;
+}
+@media screen {
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  .large-mode {
+    font-size: 18px;
+    --muted: #4c675b;
+  }
+  .large-mode
+    :is(
+      .nav-control,
+      .mobile-account,
+      .guide-button,
+      .size-toggle,
+      .mode-banner button,
+      .care-links button,
+      .primary-button,
+      .text-link,
+      .schedule-link,
+      .hero-cta,
+      .account-option,
+      .speech-controls button,
+      .voice-start,
+      .recover-option,
+      .calendar-view button,
+      .calendar-view a,
+      .hh-btn,
+      .hh-shortcut,
+      .hh-type-tabs button,
+      .hh-filter-row button,
+      .hh-amount-chips button,
+      .rc-filters button,
+      .rc-saved-tab
+    ) {
+    min-height: 46px;
+    font-size: 17px;
+  }
+  .large-mode
+    :is(
+      .hh-input-wrap input,
+      .hh-input-wrap select,
+      .hh-input-wrap textarea,
+      .voice-water input,
+      .cal-edit input,
+      .hh-pick-list label,
+      .rc-search input,
+      .rs-dialog input
+    ) {
+    font-size: 18px;
+    min-height: 46px;
+  }
+  .large-mode
+    :is(
+      .rm-dialog-heading,
+      .card-heading,
+      .hh-dialog-header,
+      .hh-section-title,
+      .hh-card-heading
+    )
+    h2 {
+    font-size: 21px;
+  }
+  .large-mode
+    :is(
+      .hh-field,
+      .hh-field-note,
+      .hh-row-copy p,
+      .hh-row-copy strong,
+      .hh-page-head p,
+      .hh-pick-group legend,
+      .hh-profile-notice,
+      .hh-section-title p,
+      .dialog-copy,
+      .guide-item p,
+      .mode-banner,
+      .metric-missing,
+      .metric-target,
+      .metric-label,
+      .metric-value small,
+      .session-info span,
+      .recipe-title,
+      .recent-value,
+      .recent-name,
+      .account-name strong,
+      .today-date,
+      .calendar-view,
+      .cal-weekday,
+      .cal-key,
+      .cal-extras,
+      .cal-footnote,
+      .rc-card-body p,
+      .rc-food-heading p,
+      .rc-card-bottom,
+      .rc-card-sub,
+      .rs-shop p,
+      .rs-dialog p,
+      .rs-dialog label,
+      .rm-toast,
+      .rs-facts span,
+      .rs-facts b,
+      .rs-table td,
+      .rs-table th,
+      .rc-recipe-meta,
+      .rc-source,
+      .rc-nutrient-grid > div,
+      .rc-dialog-content li
+    ) {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .large-mode
+    :is(
+      .rc-card-body h3,
+      .rs-product-info h2,
+      .hh-shortcut > span:nth-child(2)
+    ) {
+    font-size: 18px;
+  }
+  .large-mode
+    :is(
+      .rs-solid,
+      .rs-outline,
+      .rs-filters button,
+      .rc-log-button,
+      .rc-saved-tab
+    ) {
+    font-size: 17px !important;
+    min-height: 46px;
+  }
+  .large-mode
+    :is(
+      .rs-intake-actions,
+      .rs-detail-action,
+      .rc-food-heading,
+      .hh-card-heading,
+      .rc-portion-head
+    ) {
+    flex-wrap: wrap;
+  }
+  .large-mode .hh-shortcut {
+    gap: 6px;
+    padding: 12px 8px;
+  }
+  .large-mode .hh-pick-list input {
+    width: 19px;
+    height: 19px;
+  }
+  .large-mode :is(.hh-close, .hh-icon-btn, .icon-button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .large-mode .all-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .large-mode .cal-detail h3,
+  .large-mode .cal-grid .cal-day {
+    font-size: 19px;
+  }
+  .large-mode .metric-value {
+    font-size: 26px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .large-mode .hh-type-tabs {
+    flex-wrap: wrap;
+  }
+  .large-mode .hh-shortcuts {
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  }
+}
+@media (max-width: 1279px) {
+  .large-mode .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .mobile-brandbar {
+    padding: 8px 15px;
+  }
+  .mobile-brandbar .size-toggle {
+    margin-left: auto;
+    margin-right: 15px;
+  }
+  .overview-content {
+    gap: 13px;
+  }
+  .care-links {
+    gap: 8px;
+  }
+  .care-links button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 14px;
+    padding: 10px 3px;
+    border-radius: 12px;
+  }
+  .care-links svg {
+    width: 34px;
+    height: 34px;
+    padding: 7px;
+  }
+  .mobile-nav .nav-control {
+    font-size: 12px;
+  }
+  .schedule-card {
+    order: -1;
+  }
+  .large-mode .mobile-nav .nav-control {
+    font-size: 17px;
+    min-height: 56px;
+  }
+  .large-mode .mobile-nav .nav-full {
+    display: none;
+  }
+  .large-mode .mobile-nav .nav-short {
+    display: inline;
+  }
+  .large-mode .overview-header .primary-button {
+    padding: 0 10px;
+    flex-shrink: 0;
+  }
+  .large-mode .today-date {
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+  .large-mode .mode-banner {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .large-mode .featured-recipes {
+    flex-wrap: wrap;
+  }
+  .large-mode .mobile-brandbar :is(.mobile-account, .size-toggle) {
+    font-size: 16px;
+  }
+  .large-mode .card-heading {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 460px) {
+  .large-mode .hh-two,
+  .large-mode .rc-recipe-grid {
+    grid-template-columns: 1fr;
+  }
+  .large-mode .rc-nutrient-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .large-mode .hh-shortcut > svg:last-child {
+    display: none;
+  }
+  .calendar-dialog .dialog-body {
+    padding: 14px 12px;
+  }
+  .calendar-dialog .rm-dialog-heading {
+    margin-bottom: 3px;
+  }
+  .cal-month {
+    padding-top: 5px;
+  }
+  .cal-detail {
+    padding: 12px;
+  }
+  .cal-grid {
+    row-gap: 2px;
+  }
+  .large-mode .today-date svg,
+  .large-mode .mobile-account svg:first-child {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .hh-two:has(input[type="date"]) {
+    grid-template-columns: 1fr;
+  }
+  .large-mode .hh-three {
+    grid-template-columns: 1fr;
+  }
+  .mobile-brandbar {
+    padding: 7px 10px;
+  }
+  .mobile-brandbar .brand small,
+  .large-mode .size-toggle svg,
+  .large-mode .overview-header .primary-button svg {
+    display: none;
+  }
+  .mobile-brandbar .size-toggle {
+    margin-right: 10px;
+  }
+  .large-mode .mobile-brandbar .brand {
+    gap: 4px;
+  }
+  .large-mode .mobile-brandbar .size-toggle {
+    padding: 6px;
+  }
+  .large-mode .today-date {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .large-mode .care-links button {
+    font-size: 16px;
+  }
+  .large-mode .cal-month strong {
+    font-size: 16px;
+    padding: 0;
+  }
+  .large-mode .cal-settings {
+    flex-wrap: wrap;
+  }
+  .rm-dialog .dialog-body {
+    padding: 14px;
+  }
+}

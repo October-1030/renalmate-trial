@@ -60,7 +60,8 @@ const assets = ${JSON.stringify([...urls])}.map(file => new URL(file, scope).hre
 const home = new URL('index.html', scope).href;
 const api = new URL('api/', scope).href;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)).then(() => self.skipWaiting()));
+  const fresh = assets.map(url => new Request(url, { cache: 'reload' }));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(fresh)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(

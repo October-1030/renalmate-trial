@@ -1,0 +1,474 @@
+.dc-grid {
+  --dc-ink: #193c32;
+  --dc-muted: #53695e;
+  --dc-green: #14684c;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(12px, 1.5vw, 20px);
+  margin: 0 0 18px;
+  color: var(--dc-ink);
+}
+.dc-grid *,
+.dc-dialog * {
+  box-sizing: border-box;
+}
+.dc-grid button,
+.dc-dialog button,
+.dc-dialog input {
+  font: inherit;
+}
+.dc-grid button,
+.dc-dialog button {
+  cursor: pointer;
+}
+.dc-grid button:focus-visible,
+.dc-dialog :focus-visible {
+  outline: 3px solid #278f68;
+  outline-offset: 3px;
+}
+.dc-card {
+  padding: clamp(14px, 1.5vw, 22px);
+  min-width: 0;
+  border: 1px solid #dbe7dd;
+  border-radius: 18px;
+  background: #fff;
+}
+.dc-fluid {
+  background: linear-gradient(112deg, #f3faf5 0, #fff 78%);
+}
+.dc-weight {
+  background: linear-gradient(112deg, #fcf8ee 0, #fff 78%);
+}
+.dc-card-head,
+.dc-amount-line,
+.dc-quick-heading,
+.dc-weight-actions,
+.dc-undo,
+.dc-dialog-head,
+.dc-trend-options,
+.dc-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.dc-card-head h2,
+.dc-dialog-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #224b3a;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.dc-symbol {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  color: #277856;
+  background: #e0eee2;
+}
+.dc-symbol svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+}
+.dc-weight .dc-symbol {
+  color: #927243;
+  background: #f4ead0;
+}
+.dc-grid .dc-link,
+.dc-dialog .dc-link {
+  border: 0;
+  color: var(--dc-green, #14684c);
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 0;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dc-grid .dc-link:hover {
+  text-decoration: underline;
+}
+.dc-amount-line {
+  margin-top: 12px;
+}
+.dc-caption,
+.dc-quick-heading > span {
+  color: #53695e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dc-value {
+  display: block;
+  margin-top: 1px;
+  color: #1e4535;
+  font-size: clamp(27px, 2.5vw, 37px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.dc-value small {
+  color: #47604e;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.dc-limit {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+  color: #266746;
+}
+.dc-limit b {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.dc-limit span {
+  font-size: 12px;
+  color: #5e7063;
+}
+.dc-limit.dc-over,
+.dc-limit.dc-over b {
+  color: #8b4e22;
+}
+.dc-meter {
+  background: #dfebe2;
+  border-radius: 20px;
+  height: 6px;
+  overflow: hidden;
+  margin: 10px 0 5px;
+}
+.dc-meter span {
+  display: block;
+  background: #61a581;
+  height: 100%;
+  border-radius: 20px;
+}
+.dc-meter.dc-over span {
+  background: #bc8855;
+}
+.dc-tip,
+.dc-muted,
+.dc-chart-range {
+  color: #566b5d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dc-fluid-note {
+  margin: 5px 0 7px;
+  font-size: 12px;
+}
+.dc-quick-heading {
+  margin-bottom: 3px;
+}
+.dc-quick-heading > span {
+  font-weight: 650;
+}
+.dc-quick-heading small {
+  font-size: 12px;
+  margin-left: 2px;
+  font-weight: 400;
+}
+.dc-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dc-quick button,
+.dc-record,
+.dc-dialog .dc-submit {
+  border: 1px solid #cadfd0;
+  border-radius: 9px;
+  background: white;
+  color: #215f47;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 7px 10px;
+  min-height: 38px;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+}
+.dc-quick button {
+  flex: 1 0 auto;
+}
+.dc-quick .dc-cup {
+  background: #edf5ec;
+}
+.dc-cup small {
+  font-size: 12px;
+}
+.dc-quick button:hover,
+.dc-record:hover {
+  background: #e3f0e4;
+}
+.dc-undo {
+  margin: 7px 0 0;
+  font-size: 13px;
+  color: #405d4b;
+}
+.dc-spark {
+  flex: 0 1 120px;
+  min-width: 70px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: #526a58;
+}
+.dc-spark small {
+  font-size: 11px;
+}
+.dc-chart svg {
+  display: block;
+  width: 100%;
+  min-height: 58px;
+}
+.dc-chart.dc-mini svg {
+  min-height: 0;
+}
+.dc-empty-chart {
+  border: 1px dashed #d2ded4;
+  border-radius: 9px;
+  padding: 24px 7px;
+  text-align: center;
+  font-size: 14px;
+  color: #627369;
+}
+.dc-empty-chart.dc-mini {
+  padding: 8px 4px;
+  font-size: 12px;
+}
+.dc-weight-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 13px;
+  color: #506456;
+  margin: 10px 0 9px;
+  min-height: 34px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dc-weight-info b {
+  color: #304e3c;
+  font-weight: 650;
+}
+.dc-weight-info small {
+  font-size: 12px;
+}
+.dc-weight-actions {
+  flex-wrap: wrap;
+  border-top: 1px solid #e8eae0;
+  padding-top: 7px;
+}
+.dc-weight-actions .dc-record {
+  min-height: 35px;
+}
+.dc-chart-labels {
+  font-size: 12px;
+  color: #516859;
+}
+.dc-chart-range {
+  margin: 6px 0 0;
+}
+.dc-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(465px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 0;
+  border: 1px solid #dae6db;
+  border-radius: 18px;
+  color: #223f32;
+  background: #fff;
+  box-shadow: 0 16px 60px #1635262b;
+}
+.dc-dialog::backdrop {
+  background: #1a302b66;
+}
+.dc-dialog-head {
+  padding: 13px 18px;
+  border-bottom: 1px solid #e1eae2;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.dc-dialog-body {
+  padding: 15px 18px 19px;
+}
+.dc-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: #eff5f0;
+  color: #355b43;
+}
+.dc-dialog input {
+  border: 1px solid #bbcfc1;
+  border-radius: 8px;
+  padding: 9px 10px;
+  min-height: 42px;
+  width: 100%;
+  background: #fff;
+  color: #1c3b2b;
+}
+.dc-field {
+  display: grid;
+  gap: 5px;
+  font-size: 15px;
+  margin-bottom: 13px;
+}
+.dc-choice {
+  padding: 0;
+  border: 0;
+  margin: 0 0 15px;
+}
+.dc-choice legend {
+  margin-bottom: 7px;
+}
+.dc-choice button,
+.dc-segment button {
+  border-radius: 8px;
+  border: 1px solid #d0ded3;
+  padding: 7px 11px;
+  background: white;
+  color: #42614e;
+  min-height: 38px;
+}
+.dc-choice button {
+  margin-right: 6px;
+}
+.dc-choice button[aria-pressed="true"],
+.dc-segment button[aria-pressed="true"] {
+  background: #e0eee2;
+  color: #1b5d42;
+  border-color: #9dbca7;
+  font-weight: 650;
+}
+.dc-dialog .dc-submit {
+  background: #176e51;
+  border-color: #176e51;
+  color: white;
+  width: 100%;
+  min-height: 44px;
+}
+.dc-dialog button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.dc-trend-options {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.dc-segment {
+  display: flex;
+  gap: 3px;
+}
+.dc-table {
+  border-collapse: collapse;
+  width: 100%;
+  white-space: normal;
+}
+.dc-table th,
+.dc-table td {
+  padding: 7px 5px;
+  border-bottom: 1px solid #deeadf;
+  text-align: left;
+  color: #314e3d;
+  font-size: 13px;
+}
+.dc-table th {
+  background: #eff5ef;
+}
+.dc-table td:first-child,
+.dc-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.dc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.large-mode .dc-card-head h2,
+.large-mode .dc-dialog-head h2 {
+  font-size: 22px;
+}
+.large-mode .dc-grid button,
+.large-mode .dc-dialog button {
+  min-height: 44px;
+  font-size: 17px !important;
+}
+.large-mode
+  :is(
+    .dc-caption,
+    .dc-tip,
+    .dc-muted,
+    .dc-limit span,
+    .dc-limit b,
+    .dc-weight-info,
+    .dc-weight-info small,
+    .dc-quick-heading > span,
+    .dc-field,
+    .dc-table td,
+    .dc-table th,
+    .dc-chart-labels,
+    .dc-spark small,
+    .dc-undo
+  ) {
+  font-size: 16px;
+}
+.large-mode .dc-cup small {
+  font-size: 15px;
+}
+@media (max-width: 840px) {
+  .dc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .dc-grid {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .dc-card {
+    padding: 13px 14px;
+  }
+  .dc-amount-line {
+    margin-top: 7px;
+  }
+  .dc-quick button {
+    min-height: 41px;
+    padding: 6px;
+  }
+  .dc-grid .dc-link {
+    min-height: 36px;
+  }
+  .dc-value {
+    font-size: 29px;
+  }
+  .dc-weight-info {
+    min-height: 0;
+    margin: 7px 0;
+  }
+  .dc-spark {
+    flex-basis: 99px;
+  }
+}

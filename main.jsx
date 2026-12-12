@@ -30,12 +30,22 @@ import {
   FlaskConical,
   LockKeyhole,
   CircleDot,
+  ClipboardList,
+  Type,
+  FolderInput,
+  SmilePlus,
 } from "lucide-react";
 import Food, { recipes, RecipeDialog, useRecipeFavorites } from "./Food";
 import Shop, { ShopPreview } from "./Shop";
-import { HealthPage, ProfilePage, RecordDialog } from "./Health";
+import { HealthPage, ProfilePage, RecordDialog, recordDetails } from "./Health";
+import { DailyCare } from "./DailyCare";
+import { VisitReport } from "./VisitReport";
+import { DialysisCalendar } from "./Calendar";
+import { upcomingSession, asDay } from "./schedule";
+import { SpeechControls, VoiceWater } from "./AccessibleCare";
 import { localDate, useWorkspace } from "./state";
 import "./style.css";
+import "./care-tools.css";
 
 const navigation = [
   { id: "overview", label: "今日概览", icon: House },
@@ -64,7 +74,7 @@ function getPage() {
     ? fragment
     : "overview";
 }
-function Dialog({ title, children, onClose }) {
+function Dialog({ title, children, onClose, className = "" }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -74,7 +84,7 @@ function Dialog({ title, children, onClose }) {
   return (
     <dialog
       ref={ref}
-      className="rm-dialog"
+      className={"rm-dialog " + className}
       onCancel={onClose}
       aria-labelledby="rm-dialog-title"
       onClick={(e) => {
@@ -135,7 +145,7 @@ function CardHeading({ icon: Icon, children, action, onAction }) {
     </div>
   );
 }
-function Metric({ metric, value, target }) {
+function Metric({ metric, value, target, missing }) {
   const Icon = metric.icon;
   const ratio =
     target > 0 && value !== null ? Math.min(100, (value * 100) / target) : 0;
@@ -151,15 +161,40 @@ function Metric({ metric, value, target }) {
       </div>
       <div className="metric-target">
         {target > 0
-          ? "目标 " + formatNumber(Number(target)) + " " + metric.unit
+          ? (metric.key === "fluid" ? "限额 " : "目标 ") +
+            formatNumber(Number(target)) +
+            " " +
+            metric.unit
           : "未设个人目标"}
       </div>
       <div className="meter-track">
         <span style={{ width: ratio + "%" }} />
       </div>
+      {missing > 0 && (
+        <span className="metric-missing">{missing} 笔饮食未填</span>
+      )}
     </div>
   );
 }
+function CareLinks({ setPanel, openRecord }) {
+  return (
+    <nav className="care-links" aria-label="透析工具">
+      <button onClick={() => setPanel("calendar")}>
+        <CalendarDays size={20} />
+        <span>透析日历</span>
+      </button>
+      <button onClick={() => openRecord("symptom")}>
+        <SmilePlus size={20} />
+        <span>记录症状</span>
+      </button>
+      <button onClick={() => setPanel("report")}>
+        <ClipboardList size={20} />
+        <span>复诊报告</span>
+      </button>
+    </nav>
+  );
+}
+
 function Dashboard({
   state,
   day,
@@ -168,13 +203,14 @@ function Dashboard({
   openRecipe,
   openShop,
   openRecord,
+  addRecord,
+  notify,
+  next,
+  large,
 }) {
   const todayRows = state.records.filter((item) => item.date === day);
   const totals = totalsFor(todayRows);
-  const nextDate =
-    state.profile.sessionDate && state.profile.sessionDate >= day
-      ? new Date(state.profile.sessionDate + "T12:00:00")
-      : null;
+  const nextDate = next && asDay(next.date);
   const { favorites, toggleFavorite } = useRecipeFavorites();
   const recent = [...state.records]
     .sort((a, b) =>
@@ -185,19 +221,31 @@ function Dashboard({
     .slice(0, 3);
   return (
     <div className="overview-content">
-      <section className="food-hero" aria-label="饮食灵感">
-        <div className="hero-copy">
-          <span className="hero-kicker">
-            <span />
-            饮食灵感
-          </span>
-          <h2>今日好好吃饭</h2>
-          <p>从一份新鲜餐盘，开始今天的饮食记录。</p>
-          <button className="hero-cta" onClick={() => changePage("food")}>
-            探索食谱 <ArrowRight size={16} />
-          </button>
-        </div>
-      </section>
+      {large && (
+        <SpeechControls
+          next={next}
+          totals={totals}
+          demo={state.mode === "demo"}
+          notify={notify}
+          onVoice={() => setPanel("voice")}
+        />
+      )}
+      <CareLinks setPanel={setPanel} openRecord={openRecord} />
+      <DailyCare
+        profile={state.profile}
+        records={state.records}
+        day={day}
+        onAdd={addRecord}
+        onRemove={(id) => {
+          state.removeRecord(id);
+          notify("已撤销这笔饮水记录");
+        }}
+        onSaveProfile={state.saveProfile}
+        openRecord={openRecord}
+        openProfile={() => changePage("profile")}
+        notify={notify}
+        demo={state.mode === "demo"}
+      />
       <div className="dashboard-grid">
         <section className="surface nutrition-card">
           <CardHeading
@@ -205,21 +253,30 @@ function Dashboard({
             action="查看详情"
             onAction={() => setPanel("nutrients")}
           >
-            今日营养摄入
+            今日已记营养
           </CardHeading>
           <div className="metric-grid">
-            {metrics.slice(0, 4).map((m) => (
-              <Metric
-                key={m.key}
-                metric={m}
-                value={totals[m.key]}
-                target={state.profile.targets?.[m.key]}
-              />
-            ))}
+            {metrics
+              .filter((m) => m.key !== "fluid" && m.key !== "kcal")
+              .map((m) => (
+                <Metric
+                  key={m.key}
+                  metric={m}
+                  value={totals[m.key]}
+                  missing={missingCount(todayRows, m.key)}
+                  target={state.profile.targets?.[m.key]}
+                />
+              ))}
           </div>
         </section>
         <section className="surface schedule-card">
-          <CardHeading icon={CalendarDays}>下次透析</CardHeading>
+          <CardHeading
+            icon={CalendarDays}
+            action="记透析"
+            onAction={() => openRecord("dialysis")}
+          >
+            {next?.date === day ? "今日透析" : "下次透析"}
+          </CardHeading>
           {nextDate ? (
             <div className="session-body">
               <div className="date-tile">
@@ -230,11 +287,11 @@ function Dashboard({
                 <strong>{weekday(nextDate)}</strong>
                 <span>
                   <Clock3 />
-                  {state.profile.sessionTime || "时间待定"}
+                  {next.time || "时间待定"}
                 </span>
                 <span>
                   <MapPin />
-                  {state.profile.center || "地点待填"}
+                  {next.center || "地点待填"}
                 </span>
               </div>
             </div>
@@ -246,7 +303,7 @@ function Dashboard({
           )}
           <button
             className="schedule-link"
-            onClick={() => changePage("profile")}
+            onClick={() => setPanel("calendar")}
           >
             <CalendarCheck2 size={15} />
             管理透析安排
@@ -357,7 +414,7 @@ function Dashboard({
                     ? "蛋白质 " + r.protein + " g"
                     : r.weight
                       ? r.weight + " kg"
-                      : ""}
+                      : r.symptoms?.slice(0, 2).join("、") || r.feeling || ""}
               </span>
               <ChevronRight size={16} />
             </button>
@@ -371,14 +428,85 @@ function Dashboard({
           </div>
         )}
       </section>
+      <section className="food-hero" aria-label="饮食灵感">
+        <div className="hero-copy">
+          <span className="hero-kicker">
+            <span />
+            饮食灵感
+          </span>
+          <h2>今日好好吃饭</h2>
+          <button className="hero-cta" onClick={() => changePage("food")}>
+            探索食谱 <ArrowRight size={16} />
+          </button>
+        </div>
+      </section>
     </div>
   );
+}
+
+function missingCount(rows, key) {
+  return rows.filter(
+    (row) => row.type === "meal" && (row[key] == null || row[key] === ""),
+  ).length;
+}
+
+function RecoverRecords({ rows, onMove, onClose }) {
+  const [ids, setIds] = useState([]);
+  return (
+    <Dialog title="找回示例档案里的记录" onClose={onClose}>
+      <p className="dialog-copy">
+        请勾选你自己录入的真实记录。转移后可在“我的档案”查看，内置示例数据不会转入。
+      </p>
+      <div className="recovery-list">
+        {rows.map((row) => (
+          <label key={row.id}>
+            <input
+              type="checkbox"
+              checked={ids.includes(row.id)}
+              onChange={(e) =>
+                setIds(
+                  e.target.checked
+                    ? [...ids, row.id]
+                    : ids.filter((id) => id !== row.id),
+                )
+              }
+            />
+            <span>
+              <strong>{row.name}</strong> · {row.date} {row.time}
+              <small>
+                {recordDetails(row)} {row.note}
+              </small>
+            </span>
+          </label>
+        ))}
+      </div>
+      <button
+        disabled={!ids.length}
+        className="primary-button dialog-bottom"
+        onClick={() => onMove(ids)}
+      >
+        转入我的档案（{ids.length} 笔）
+      </button>
+    </Dialog>
+  );
+}
+
+function readLargeMode() {
+  try {
+    return localStorage.getItem("renalmate:large-mode") === "1";
+  } catch {
+    return false;
+  }
 }
 
 function App() {
   const [page, setPage] = useState(getPage);
   const [panel, setPanel] = useState("");
   const [recordType, setRecordType] = useState("");
+  const [recordDay, setRecordDay] = useState("");
+  const [destination, setDestination] = useState("");
+  const [pending, setPending] = useState(null);
+  const [large, setLarge] = useState(readLargeMode);
   const [recipe, setRecipe] = useState(null);
   const [product, setProduct] = useState("");
   const [toast, setToast] = useState("");
@@ -399,6 +527,7 @@ function App() {
       setPanel("");
       setRecipe(null);
       setRecordType("");
+      setPending(null);
       window.scrollTo(0, 0);
     }
     window.addEventListener("hashchange", onHash);
@@ -417,20 +546,60 @@ function App() {
     setPanel("");
     setProduct("");
     setRecordType("");
+    setPending(null);
     if (getPage() !== id) location.hash = id;
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  function addRecord(record) {
+  function openRecord(type = "meal", date = day) {
+    setPanel("");
+    if (state.mode === "demo") {
+      setPending({ type, date });
+      return;
+    }
+    setRecordDay(date);
+    setDestination(state.mode);
+    setRecordType(type);
+  }
+  function saveEntry(record, target) {
+    state.addRecord(record, target);
+    notify(target === "personal" ? "已保存到我的档案" : "已保存到示例档案");
+  }
+  function addRecord(record, target) {
     const now = new Date();
-    state.addRecord({
+    const entry = {
       date: localDate(now),
       time: now.toTimeString().slice(0, 5),
       ...record,
-      id: crypto.randomUUID(),
-    });
+      id: record.id || crypto.randomUUID(),
+    };
     setRecordType("");
     setRecipe(null);
-    notify("已保存到健康记录");
+    if (state.mode === "demo" && !target) setPending({ record: entry });
+    else saveEntry(entry, target || state.mode);
+    return entry.id;
+  }
+  function chooseDestination(target) {
+    setPending(null);
+    if (pending.record) {
+      saveEntry(pending.record, target);
+      return;
+    }
+    if (target !== state.mode) state.switchMode(target);
+    setDestination(target);
+    setRecordDay(pending.date);
+    setRecordType(pending.type);
+  }
+  function openSchedule() {
+    changePage("profile");
+    if (state.mode === "personal") {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document
+            .getElementById("session-schedule")
+            ?.scrollIntoView({ block: "start" }),
+        ),
+      );
+    }
   }
   function toggleMode() {
     state.switchMode(state.mode === "demo" ? "personal" : "demo");
@@ -446,7 +615,31 @@ function App() {
     date.getDate() +
     "日";
   const demo = state.mode === "demo";
+  const next = upcomingSession(state.profile, state.records, day);
   const todayTotals = totalsFor(state.records.filter((r) => r.date === day));
+  const sizeToggle = (
+    <button
+      className="size-toggle"
+      aria-pressed={large}
+      onClick={() => {
+        setLarge(!large);
+        try {
+          localStorage.setItem("renalmate:large-mode", large ? "0" : "1");
+        } catch {
+          notify("字号设置仅在本次打开期间生效");
+        }
+      }}
+    >
+      <Type size={18} />
+      {large ? "退出大字" : "长辈模式"}
+    </button>
+  );
+  const recovery = state.movable.length > 0 && (
+    <button className="recover-option" onClick={() => setPanel("recover")}>
+      <FolderInput size={18} />
+      找回示例档案里的记录（{state.movable.length}）<ChevronRight size={15} />
+    </button>
+  );
   const navButton = (n) => (
     <button
       key={n.id}
@@ -455,11 +648,24 @@ function App() {
       onClick={() => changePage(n.id)}
     >
       <n.icon size={19} strokeWidth={1.8} />
-      <span>{n.label}</span>
+      <span className="nav-full">{n.label}</span>
+      {large && (
+        <span className="nav-short">
+          {
+            {
+              overview: "首页",
+              food: "饮食",
+              health: "记录",
+              shop: "商城",
+              profile: "我的",
+            }[n.id]
+          }
+        </span>
+      )}
     </button>
   );
   return (
-    <div className="rm-shell">
+    <div className={"rm-shell" + (large ? " large-mode" : "")}>
       <aside className="sidebar">
         <button
           className="brand"
@@ -469,7 +675,7 @@ function App() {
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <span>
             <strong>肾伴</strong>
-            <small>RENALMATE</small>
+            <small>RENALMATE 1.1</small>
           </span>
         </button>
         <nav aria-label="主导航">
@@ -479,6 +685,7 @@ function App() {
           {navigation.slice(3).map(navButton)}
         </nav>
         <div className="sidebar-foot">
+          {sizeToggle}
           <button className="guide-button" onClick={() => setPanel("guide")}>
             <CircleHelp size={18} />
             使用指南
@@ -502,7 +709,9 @@ function App() {
         <button className="brand" onClick={() => changePage("overview")}>
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <strong>肾伴</strong>
+          <small>1.1</small>
         </button>
+        {sizeToggle}
         <button className="mobile-account" onClick={() => setPanel("account")}>
           <UserRound size={16} />
           {demo ? "示例档案" : "我的档案"}
@@ -511,6 +720,11 @@ function App() {
       </div>
       <main className="rm-main">
         <div className="rm-page-width">
+          {state.memoryOnly && (
+            <p role="alert" className="storage-alert">
+              浏览器无法保存更改。关闭页面前，请到“健康记录”导出备份。
+            </p>
+          )}
           {page === "overview" && (
             <>
               <header className="overview-header">
@@ -532,7 +746,7 @@ function App() {
                 </div>
                 <button
                   className="primary-button"
-                  onClick={() => setRecordType("meal")}
+                  onClick={() => openRecord("meal")}
                 >
                   <Plus size={17} />
                   添加记录
@@ -544,7 +758,11 @@ function App() {
                 changePage={changePage}
                 setPanel={setPanel}
                 openRecipe={setRecipe}
-                openRecord={setRecordType}
+                openRecord={openRecord}
+                addRecord={addRecord}
+                next={next}
+                notify={notify}
+                large={large}
                 openShop={(id) => {
                   changePage("shop");
                   setProduct(id);
@@ -565,29 +783,35 @@ function App() {
           {page === "health" && (
             <HealthPage
               records={state.records}
-              onAdd={setRecordType}
+              onAdd={openRecord}
               onDelete={(id) => {
                 state.removeRecord(id);
                 notify("记录已删除");
               }}
               profile={state.profile}
               notify={notify}
-            />
+            >
+              <CareLinks setPanel={setPanel} openRecord={openRecord} />
+            </HealthPage>
           )}
           {page === "profile" && (
             <>
-              <div className="mode-banner">
-                <span>
-                  <UserRound size={17} />
-                  {demo ? "当前正在查看示例档案" : "个人档案保存在当前设备"}
-                </span>
-                <button onClick={toggleMode}>
-                  {demo ? "启用我的档案" : "查看示例档案"}{" "}
-                  <ArrowRight size={14} />
-                </button>
-              </div>
+              {!demo && (
+                <div className="mode-banner">
+                  <span>
+                    <UserRound size={17} />
+                    个人档案保存在当前设备
+                  </span>
+                  <button onClick={toggleMode}>
+                    查看示例档案 <ArrowRight size={14} />
+                  </button>
+                </div>
+              )}
+              {recovery}
               <ProfilePage
                 key={state.mode}
+                demo={demo}
+                onEnable={toggleMode}
                 profile={state.profile}
                 onSave={state.saveProfile}
                 notify={notify}
@@ -599,12 +823,41 @@ function App() {
       <nav className="mobile-nav" aria-label="手机导航">
         {navigation.map(navButton)}
       </nav>
+      {pending && (
+        <Dialog title="选择记录要保存的档案" onClose={() => setPending(null)}>
+          <p className="dialog-copy">
+            当前是示例档案。记录自己的饮食或身体情况，请选“我的档案”。示例数据会单独保留。
+          </p>
+          {pending.record && (
+            <p className="pending-entry">
+              <strong>{pending.record.name}</strong>{" "}
+              {recordDetails(pending.record)}
+            </p>
+          )}
+          <button
+            className="primary-button choose-personal"
+            onClick={() => chooseDestination("personal")}
+          >
+            <UserRound size={18} />
+            记入我的档案
+          </button>
+          <button
+            className="account-option"
+            onClick={() => chooseDestination("demo")}
+          >
+            <Sparkles size={18} />
+            仅在示例中体验
+          </button>
+        </Dialog>
+      )}
       {recordType && (
         <RecordDialog
           initialType={recordType}
-          day={day}
+          day={recordDay || day}
+          demo={destination === "demo"}
+          profile={state.profile}
           onClose={() => setRecordType("")}
-          onSave={addRecord}
+          onSave={(row) => addRecord(row, destination)}
         />
       )}
       {recipe && (
@@ -612,6 +865,50 @@ function App() {
           recipe={recipe}
           onClose={() => setRecipe(null)}
           onLog={addRecord}
+        />
+      )}
+      {panel === "calendar" && (
+        <Dialog
+          className="calendar-dialog"
+          title="透析日历"
+          onClose={() => setPanel("")}
+        >
+          <DialysisCalendar
+            profile={state.profile}
+            records={state.records}
+            day={day}
+            next={next}
+            demo={demo}
+            onSave={state.saveProfile}
+            onProfile={openSchedule}
+            onRecord={(date) => openRecord("dialysis", date)}
+          />
+        </Dialog>
+      )}
+      {panel === "voice" && (
+        <Dialog title="记录饮水量" onClose={() => setPanel("")}>
+          <VoiceWater onAdd={addRecord} onClose={() => setPanel("")} />
+        </Dialog>
+      )}
+      {panel === "report" && (
+        <VisitReport
+          profile={state.profile}
+          records={state.records}
+          day={day}
+          demo={demo}
+          onClose={() => setPanel("")}
+          notify={notify}
+        />
+      )}
+      {panel === "recover" && (
+        <RecoverRecords
+          rows={state.movable}
+          onMove={(ids) => {
+            state.moveToPersonal(ids);
+            changePage("health");
+            notify("所选记录已转入我的档案");
+          }}
+          onClose={() => setPanel("")}
         />
       )}
       {panel === "nutrients" && (
@@ -628,6 +925,10 @@ function App() {
                 key={m.key}
                 metric={m}
                 value={todayTotals[m.key]}
+                missing={missingCount(
+                  state.records.filter((r) => r.date === day),
+                  m.key,
+                )}
                 target={state.profile.targets[m.key]}
               />
             ))}
@@ -666,6 +967,7 @@ function App() {
             <UserRound />
             我的档案{!demo && <Check />}
           </button>
+          {recovery}
           <button
             className="text-link dialog-bottom"
             onClick={() => setPanel("guide")}
@@ -675,7 +977,26 @@ function App() {
         </Dialog>
       )}
       {panel === "guide" && (
-        <Dialog title="使用指南" onClose={() => setPanel("")}>
+        <Dialog title="肾伴 1.1 使用指南" onClose={() => setPanel("")}>
+          <div className="guide-item">
+            <CalendarDays />
+            <div>
+              <h3>安排透析和复诊</h3>
+              <p>
+                在个人档案填好透析方式、起始日期和每周排班。临时改动可在日历里单独调整并导出到手机日历。复诊前，可将近
+                7 天或 14 天的记录整理成一页报告。
+              </p>
+            </div>
+          </div>
+          <div className="guide-item">
+            <Type />
+            <div>
+              <h3>长辈模式</h3>
+              <p>
+                放大文字和按钮。在支持语音的浏览器里，首页还能朗读今日摘要和语音记水，记水前请核对毫升数。
+              </p>
+            </div>
+          </div>
           <div className="guide-item">
             <Utensils />
             <div>
@@ -735,6 +1056,8 @@ function App() {
 createRoot(document.getElementById("root")).render(<App />);
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () =>
-    navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {}),
+    navigator.serviceWorker
+      .register(import.meta.env.BASE_URL + "sw.js")
+      .catch(() => {}),
   );
 }

@@ -14,6 +14,10 @@ export const emptyProfile = {
   sessionDate: "",
   sessionTime: "",
   center: "",
+  phone: "",
+  dryWeight: "",
+  weekdays: [],
+  scheduleChanges: {},
   allergies: "",
   targets: {
     protein: "",
@@ -26,8 +30,14 @@ export const emptyProfile = {
 function initialWorkspace() {
   const today = new Date();
   const day = localDate(today);
-  const next = new Date(today);
-  next.setDate(next.getDate() + 1);
+  function shifted(days) {
+    return new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + days,
+      12,
+    );
+  }
   return {
     active: "demo",
     personal: { profile: { ...emptyProfile }, records: [] },
@@ -38,7 +48,9 @@ function initialWorkspace() {
         method: "血液透析",
         center: "社区透析中心",
         sessionTime: "08:30",
-        sessionDate: localDate(next),
+        sessionDate: localDate(shifted(-6)),
+        weekdays: [-6, -4, -1].map((offset) => shifted(offset).getDay()),
+        dryWeight: 60,
         targets: {
           protein: 60,
           fluid: 1000,
@@ -81,6 +93,61 @@ function initialWorkspace() {
           phosphorus: 160,
           kcal: 320,
         },
+        {
+          id: "demo-health",
+          date: day,
+          time: "07:20",
+          type: "health",
+          name: "体重与血压",
+          weight: 60.9,
+          systolic: 128,
+          diastolic: 78,
+        },
+        {
+          id: "demo-session",
+          date: localDate(shifted(-1)),
+          time: "12:30",
+          type: "dialysis",
+          name: "血液透析",
+          method: "血液透析",
+          duration: 240,
+          preWeight: 61.7,
+          postWeight: 60.2,
+          feeling: "有点累",
+          symptoms: ["乏力"],
+          recoveryMinutes: 120,
+        },
+        {
+          id: "demo-health-two",
+          date: localDate(shifted(-2)),
+          time: "07:30",
+          type: "health",
+          name: "体重与血压",
+          weight: 61.1,
+          systolic: 135,
+          diastolic: 81,
+        },
+        {
+          id: "demo-health-three",
+          date: localDate(shifted(-3)),
+          time: "07:00",
+          type: "health",
+          name: "体重与血压",
+          weight: 60.7,
+          systolic: 126,
+          diastolic: 76,
+        },
+        {
+          id: "demo-session-two",
+          date: localDate(shifted(-4)),
+          time: "12:35",
+          type: "dialysis",
+          name: "血液透析",
+          method: "血液透析",
+          duration: 240,
+          preWeight: 61.4,
+          postWeight: 60.1,
+        },
       ],
     },
   };
@@ -107,16 +174,20 @@ export function useWorkspace(onStorageFailure) {
   );
   useEffect(() => {
     const refresh = (e) => {
-      if (e.key === storageKey) setValue(readWorkspace() || initialWorkspace());
+      if (e.key === storageKey || e.key === null)
+        setValue(readWorkspace() || initialWorkspace());
     };
     window.addEventListener("storage", refresh);
     return () => window.removeEventListener("storage", refresh);
   }, []);
+  const [memoryOnly, setMemoryOnly] = useState(false);
   function commit(update) {
-    const next = update(readWorkspace() || value);
+    const next = update(memoryOnly ? value : readWorkspace() || value);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
+      setMemoryOnly(false);
     } catch {
+      setMemoryOnly(true);
       onStorageFailure();
     }
     setValue(next);
@@ -127,11 +198,49 @@ export function useWorkspace(onStorageFailure) {
   }
   return {
     mode: value.active,
+    memoryOnly,
+    movable: value.demo.records.filter(
+      (row) => row.id != null && !String(row.id).startsWith("demo-"),
+    ),
+    moveToPersonal: (ids) =>
+      commit((old) => {
+        const chosen = new Set(ids);
+        const existing = new Set(old.personal.records.map((row) => row.id));
+        const moving = old.demo.records.filter(
+          (row) =>
+            row.id != null &&
+            !String(row.id).startsWith("demo-") &&
+            chosen.has(row.id),
+        );
+        const moved = new Set(moving.map((row) => row.id));
+        return {
+          ...old,
+          active: "personal",
+          demo: {
+            ...old.demo,
+            records: old.demo.records.filter((row) => !moved.has(row.id)),
+          },
+          personal: {
+            ...old.personal,
+            records: [
+              ...moving.filter((row) => !existing.has(row.id)),
+              ...old.personal.records,
+            ],
+          },
+        };
+      }),
     ...value[value.active],
     switchMode: (active) => commit((old) => ({ ...old, active })),
     saveProfile: (profile) => editActive((old) => ({ ...old, profile })),
-    addRecord: (record) =>
-      editActive((old) => ({ ...old, records: [record, ...old.records] })),
+    addRecord: (record, destination = value.active) =>
+      commit((old) => ({
+        ...old,
+        active: destination,
+        [destination]: {
+          ...old[destination],
+          records: [record, ...old[destination].records],
+        },
+      })),
     removeRecord: (id) =>
       editActive((old) => ({
         ...old,
