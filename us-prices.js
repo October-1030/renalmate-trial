@@ -1,4 +1,12 @@
 import { products, itemLabel } from "./products.js";
+import {
+  lineWeight,
+  packageWeight,
+  shippingEstimate,
+  weightDate,
+  weightLabel,
+  withKg,
+} from "./shipping-weights.js";
 
 // One-time US retail prices in cents. Do not include shipping, tax or subscriptions.
 export const priceDate = "2026-12-12";
@@ -128,30 +136,47 @@ export function cartEstimate(cart) {
   };
 }
 
-export function inquirySummary(cart, region) {
+export function inquirySummary(cart, region, readings = {}) {
   const { lines, subtotal, loose } = cartEstimate(cart);
+  const shipping = shippingEstimate(lines, readings);
   return [
     "美国营养品代购询价清单",
     new Date().toLocaleDateString("zh-CN"),
     "",
     "收货国家或地区：" + (region.trim() || "待确认"),
     "美国零售参考价（美元） · " + priceDate + " 核对",
+    "重量资料 · " + weightDate + " 核对，磅（lb）",
     "",
     ...lines.flatMap(({ item, quantity, cents }) => {
       const product = products.find(
         (p) => p.id === (item.productId ?? item.id),
       );
       const { units, source, store } = usPrice(item);
+      const pack = packageWeight(item);
+      const row = lineWeight(item, quantity, readings);
       return [
         itemLabel(item) + "｜" + quantity + " " + item.packUnit,
         retailLabel(product) + (units > 1 ? " · " + perUnitLabel(product) : ""),
         "商品参考小计 " + usd(cents),
+        weightLabel(product) +
+          (pack.dimensions ? " · 原箱尺寸 " + pack.dimensions + " 英寸" : ""),
+        "该项参考重 " +
+          withKg(row.lb) +
+          (row.measured
+            ? "（按填写的实称重量）"
+            : row.loose
+              ? "（按整箱折算）"
+              : ""),
+        "重量资料 " + pack.source + " · " + pack.note,
+        (pack.linkLabel || "查看重量来源") + " " + pack.url,
         "价格来源 " + store + " " + source,
         "品牌资料 " + item.url,
         "",
       ];
     }),
     "商品参考合计 " + usd(subtotal),
+    shipping.summary,
+    shipping.notes,
     ...(loose ? ["散件按整箱比例估算，能否拆售及实际单价待确认。"] : []),
     shippingNote + "，以上未计运费、税费及代购服务费。",
     "请确认可购包装、商品价格、运费、税费及预计时效后提供报价。",

@@ -33,6 +33,16 @@ import {
   usd,
   usPrice,
 } from "./us-prices.js";
+import {
+  lineWeight,
+  packageWeight,
+  pounds,
+  shippingEstimate,
+  validReading,
+  weightDate,
+  weightLabel,
+  withKg,
+} from "./shipping-weights.js";
 import "./shop.css";
 
 const metrics = [
@@ -46,6 +56,7 @@ const metrics = [
 ];
 const groups = ["全部商品", "肾用维生素", "肾用营养配方", "浓缩蛋白液"];
 const cartKey = "dialysis.shop.inquiry.v1";
+const weightKey = "dialysis.shop.shipping-weights.v1";
 const historyPrefix = "dialysis.shop.quote.v1.";
 const publicTrial = import.meta.env.VITE_PUBLIC_TRIAL === "true";
 
@@ -425,10 +436,10 @@ function IntakeForm({ product, onLog, onBack }) {
   );
 }
 
-function downloadInquiry(cart, region) {
+function downloadInquiry(cart, region, readings) {
   const link = document.createElement("a");
   const url = URL.createObjectURL(
-    new Blob(["\uFEFF", inquirySummary(cart, region)], {
+    new Blob(["\uFEFF", inquirySummary(cart, region, readings)], {
       type: "text/plain;charset=utf-8",
     }),
   );
@@ -455,6 +466,141 @@ function FlavorPicker({ family, item, onPick }) {
         </button>
       ))}
     </div>
+  );
+}
+
+function WeightLabel({ item, detail = false }) {
+  const pack = packageWeight(item);
+  if (!detail)
+    return (
+      <span className="rs-pack-weight">
+        <Package size={15} aria-hidden="true" />
+        {weightLabel(item)}
+      </span>
+    );
+  return (
+    <section className="rs-weight-detail">
+      <div>
+        <Package size={17} aria-hidden="true" />
+        <strong>
+          {pack.label} {withKg(pack.lb)}
+        </strong>
+      </div>
+      {pack.dimensions && <span>原箱长 × 宽 × 高　{pack.dimensions} 英寸</span>}
+      <span>{pack.note}</span>
+      <div className="rs-weight-credit">
+        <span>
+          {pack.source} · {weightDate} 核对
+        </span>
+        <a
+          className="rs-source"
+          href={pack.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {pack.linkLabel || "查看重量来源"} <ExternalLink size={13} />
+        </a>
+      </div>
+    </section>
+  );
+}
+
+function readMeasurements() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(weightKey));
+    const cart = readCart();
+    if (!Object.keys(cart).length) return {};
+    return Object.fromEntries(
+      Object.entries(stored || {}).filter(
+        ([id, v]) =>
+          (id === "extra" || cart[id]) &&
+          typeof v === "string" &&
+          v.length <= 10,
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function WeightEntry({ label, value, placeholder, change }) {
+  const invalid = Boolean(value) && !validReading(value);
+  return (
+    <label className="rs-weight-entry">
+      <span>{label}</span>
+      <span className="rs-weight-input">
+        <input
+          type="text"
+          inputMode="decimal"
+          value={value || ""}
+          maxLength={10}
+          aria-invalid={invalid}
+          placeholder={placeholder}
+          onChange={(e) => change(e.target.value.trim())}
+        />
+        磅
+      </span>
+      {invalid && (
+        <small role="alert">
+          请填大于 0 的磅数，最多 3 位小数。留空可恢复默认值。
+        </small>
+      )}
+    </label>
+  );
+}
+
+function ShippingPanel({ lines, readings, onChange }) {
+  const shipment = shippingEstimate(lines, readings);
+  return (
+    <section className="rs-shipping-panel">
+      <div aria-live="polite">
+        <div className="rs-load-summary">
+          <strong>{shipment.title}</strong>
+          <b>{withKg(shipment.lb)}</b>
+        </div>
+        <p className={shipment.incomplete ? "rs-weight-alert" : ""}>
+          {shipment.notes}
+        </p>
+      </div>
+      <details>
+        <summary>填写实称重量和额外包装</summary>
+        <p>
+          每项只填一件的重量，清单会乘以数量。留空使用商品参考值。填写结果保存在本机清单中。
+        </p>
+        {lines.map(({ item }) => {
+          const lb = lineWeight(item, 1).lb;
+          return (
+            <WeightEntry
+              key={item.id}
+              label={item.shortName + " · 每" + item.packUnit}
+              placeholder={
+                lb == null ? "待实称" : String(Number(lb.toFixed(3)))
+              }
+              value={readings[item.id]}
+              change={(v) => onChange({ ...readings, [item.id]: v })}
+            />
+          );
+        })}
+        <WeightEntry
+          label="整单额外包装"
+          placeholder="可选"
+          value={readings.extra}
+          change={(v) => onChange({ ...readings, extra: v })}
+        />
+        <p>
+          只填原包装外新增的纸箱和填充物。调整商品或数量后，额外包装重量会清空，请重新填写。
+        </p>
+        {Object.values(readings).some(Boolean) && (
+          <button
+            className="rs-outline"
+            type="button"
+            onClick={() => onChange({})}
+          >
+            恢复参考重量
+          </button>
+        )}
+      </details>
+    </section>
   );
 }
 
@@ -489,6 +635,7 @@ function PriceTag({ item, detail = false }) {
             价格来源 · {store}
             <ExternalLink size={13} />
           </a>
+          <WeightLabel item={item} detail />
           <span className="rs-shipping">
             {shippingNote}，未计税费和代购服务费。
           </span>
@@ -537,6 +684,10 @@ function InquiryAction({ product, add }) {
         <small aria-live="polite">
           {quantity} {selected.packUnit} 约 {usd(lineCents(selected, quantity))}
         </small>
+        <small aria-live="polite" className="rs-ask-weight">
+          {isLoose(selected) ? "按箱折算" : "参考重"}{" "}
+          {pounds(lineWeight(selected, quantity).lb)}
+        </small>
         <button
           type="button"
           className="rs-solid"
@@ -576,6 +727,7 @@ function ProductCard({ family, item, onPick, onOpen }) {
           {item.flavor} · {item.pack}
         </p>
         <PriceTag item={item} />
+        <WeightLabel item={item} />
         <div className="rs-facts">
           {item.vitamins ? (
             item.highlights.map((nutrient) => {
@@ -813,6 +965,7 @@ function ProductComparison({ startGroup, targets, demo }) {
               ))}
             </select>
             <span className="rs-compare-price">{retailLabel(product)}</span>
+            <WeightLabel item={product} />
             {usPrice(product).units > 1 && (
               <span className="rs-each">{perUnitLabel(product)}</span>
             )}
@@ -882,6 +1035,17 @@ function matches(item, query) {
 
 export default function Shop({ profile, notify, onLog, demo = false }) {
   const [cart, setCart] = useState(readCart);
+  const [readings, setReadings] = useState(readMeasurements);
+  function saveMeasurements(next) {
+    setReadings(next);
+    try {
+      if (Object.keys(next).length)
+        localStorage.setItem(weightKey, JSON.stringify(next));
+      else localStorage.removeItem(weightKey);
+    } catch {
+      notify?.("重量未能保存到本机，请及时下载清单。");
+    }
+  }
   const [group, setGroup] = useState(groups[0]);
   const [panel, showPanel] = useState(readShopProduct);
   const [query, setQuery] = useState("");
@@ -935,6 +1099,8 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
     if (!publicTrial) checkService();
     function sync(event) {
       if (event.key === cartKey || event.key == null) setCart(readCart());
+      if (event.key === cartKey || event.key === weightKey || event.key == null)
+        setReadings(readMeasurements());
       if (event.key?.startsWith(historyPrefix) || event.key == null)
         setHistory(readInquiries());
     }
@@ -1008,6 +1174,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
       ) {
         localStorage.removeItem(cartKey);
         setCart({});
+        saveMeasurements({});
       }
       setService("online");
       setRegion("");
@@ -1070,6 +1237,11 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
     if (value > 0) next[id] = Math.min(99, value);
     else delete next[id];
     setCart(next);
+    const retained = { ...readings };
+    if (value <= 0) delete retained[id];
+    if (retained.extra) notify?.("商品数量已变动，请重新核对额外包装重量。");
+    delete retained.extra;
+    saveMeasurements(retained);
     try {
       localStorage.setItem(cartKey, JSON.stringify(next));
     } catch {
@@ -1431,6 +1603,10 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                         {isLoose(item) ? "折合约 " : ""}
                         {usd(cents)}
                       </div>
+                      <small className="rs-cart-weight">
+                        {validReading(readings[item.id]) ? "按实称" : "参考重"}{" "}
+                        {pounds(lineWeight(item, quantity, readings).lb)}
+                      </small>
                       <Quantity
                         value={quantity}
                         onChange={(value) => updateCart(item.id, value)}
@@ -1458,6 +1634,11 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                   <span>散件按整箱比例估算，能否拆售及实际单价待确认。</span>
                 )}
               </div>
+              <ShippingPanel
+                lines={cartLines}
+                readings={readings}
+                onChange={saveMeasurements}
+              />
               <label className="rs-field">
                 收货国家或地区（选填）
                 <input
@@ -1471,7 +1652,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                 <Package size={20} aria-hidden="true" />
                 <p>
                   {publicTrial
-                    ? "下载清单包含商品、数量、参考价、价格来源和收货地区。请以商家最终报价为准。"
+                    ? "下载清单包含商品、数量、参考价、重量、资料来源和收货地区。请以商家最终报价为准。"
                     : "提交后，商家只会收到商品、数量与收货地区。健康档案和饮食记录留在本机。"}
                 </p>
               </div>
@@ -1501,7 +1682,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                     type="button"
                     className={publicTrial ? "rs-solid" : "rs-outline"}
                     onClick={() => {
-                      downloadInquiry(cart, region);
+                      downloadInquiry(cart, region, readings);
                       notify?.("已生成询价清单文件");
                     }}
                   >

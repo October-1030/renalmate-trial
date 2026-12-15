@@ -1018,6 +1018,129 @@
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
+.rs-pack-weight,
+.rs-weight-detail > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #235845;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.rs-pack-weight {
+  margin-top: 4px;
+}
+.rs-pack-weight svg,
+.rs-weight-detail svg {
+  flex-shrink: 0;
+}
+.rs-weight-detail {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  margin: 5px 0;
+  border-block: 1px solid #e7dcc7;
+  color: #4a5e54;
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 0;
+}
+.rs-weight-detail > div:first-child {
+  font-size: 15px;
+}
+.rs-weight-credit {
+  display: flex;
+  gap: 2px 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: #526559;
+}
+.rs-detail-action .rs-ask-amount .rs-ask-weight,
+.rs-cart-row .rs-cart-weight {
+  color: #266550;
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+.rs-detail-action .rs-ask-amount .rs-ask-weight {
+  margin: 0;
+}
+.rs-detail-action .rs-ask-amount {
+  gap: 3px;
+}
+.rs-shipping-panel {
+  border: 1px solid #d5e4d9;
+  border-radius: 12px;
+  padding: 12px;
+  color: #264f41;
+  font-size: 14px;
+}
+.rs-load-summary {
+  display: flex;
+  gap: 4px 8px;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.rs-load-summary b {
+  font-size: 15px;
+  color: #13634b;
+  font-variant-numeric: tabular-nums;
+}
+.rs-shipping-panel p {
+  margin: 7px 0;
+  line-height: 1.6;
+  color: #506b60;
+  font-size: 13px;
+}
+.rs-shipping-panel .rs-weight-alert,
+.rs-weight-entry small {
+  color: #8f471b;
+}
+.rs-shipping-panel summary {
+  cursor: pointer;
+  color: #12634c;
+  font-weight: 650;
+  border-top: 1px solid #dce8de;
+  padding: 11px 0 4px;
+}
+.rs-weight-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  line-height: 1.45;
+  padding: 8px 0;
+  border-bottom: 1px solid #ebf2ee;
+}
+.rs-weight-entry > span:first-child {
+  flex: 1 1 115px;
+  overflow-wrap: anywhere;
+}
+.rs-weight-input {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.rs-weight-input input {
+  background: #fff;
+  color: #184936;
+  border-radius: 7px;
+  border: 1px solid #b5cfc3;
+  width: 92px;
+  font-size: 16px;
+  text-align: right;
+  padding: 8px;
+}
+.rs-weight-input input[aria-invalid="true"] {
+  border-color: #bb5f2b;
+}
+.rs-weight-entry small {
+  flex-basis: 100%;
+  font-size: 13px;
+}
 .rs-compare-price,
 .rs-line-price,
 .rs-preview-row .rs-preview-price {
