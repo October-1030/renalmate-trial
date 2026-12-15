@@ -221,29 +221,45 @@ function cents(value) {
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
 
-export async function saveQuote(
-  id,
-  { currency, products, shipping, tax, note = "" },
-) {
-  const inquiry = await fetchJson(inquiries, id);
-  if (!inquiry) throw new RequestError(404, "未找到此询价编号。");
+// Both the interactive preview and the saved quote use the same per-order fee.
+export function quoteAmounts({
+  currency,
+  products,
+  shipping,
+  tax,
+  serviceFee,
+}) {
   if (!["USD", "CNY"].includes(currency))
     throw new RequestError(400, "币种请填写 USD 或 CNY。");
+  const [goods, delivery, taxes] = [products, shipping, tax].map(cents);
+  const rawFee =
+    typeof serviceFee === "string" ? serviceFee.trim() : serviceFee;
+  const fee =
+    rawFee == null || rawFee === ""
+      ? null
+      : cents(typeof rawFee === "number" ? String(rawFee) : rawFee);
+  return {
+    currency,
+    products: goods / 100,
+    shipping: delivery / 100,
+    tax: taxes / 100,
+    ...(fee !== null && { serviceFee: fee / 100 }),
+    total: (goods + delivery + taxes + (fee ?? 0)) / 100,
+  };
+}
+
+export async function saveQuote(id, { note = "", ...amounts }) {
+  const inquiry = await fetchJson(inquiries, id);
+  if (!inquiry) throw new RequestError(404, "未找到此询价编号。");
   if (
     typeof note !== "string" ||
     note.length > 500 ||
     controlCharacters.test(note)
   )
     throw new RequestError(400, "报价备注限一行，最多 500 个字符。");
-  const amounts = [products, shipping, tax].map(cents);
-  const total = amounts.reduce((sum, value) => sum + value, 0);
   const regionNote = inquiry.region ? "" : "收货地区待确认。";
   const quote = {
-    currency,
-    products: amounts[0] / 100,
-    shipping: amounts[1] / 100,
-    tax: amounts[2] / 100,
-    total: total / 100,
+    ...quoteAmounts(amounts),
     note: regionNote + note.trim(),
   };
   const created = await publish(quotes, id, quote);

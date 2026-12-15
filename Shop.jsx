@@ -25,7 +25,10 @@ import {
   inquiryItems,
   inquirySummary,
   isLoose,
-  lineCents,
+  deliveryEstimate,
+  deliveryText,
+  itemDelivery,
+  serviceNote,
   perUnitLabel,
   priceDate,
   retailLabel,
@@ -37,7 +40,6 @@ import {
   lineWeight,
   packageWeight,
   pounds,
-  shippingEstimate,
   validReading,
   weightDate,
   weightLabel,
@@ -156,6 +158,9 @@ function InquiryRow({ entry, busy, onRetry, onRefresh }) {
               ["products", "商品金额"],
               ["shipping", "运费"],
               ["tax", "税费"],
+              ...(entry.quote.serviceFee != null
+                ? [["serviceFee", "本单代购费"]]
+                : []),
               ["total", "报价合计"],
             ].map(([key, label]) => (
               <div key={key}>
@@ -549,8 +554,7 @@ function WeightEntry({ label, value, placeholder, change }) {
   );
 }
 
-function ShippingPanel({ lines, readings, onChange }) {
-  const shipment = shippingEstimate(lines, readings);
+function ShippingPanel({ lines, readings, onChange, shipment }) {
   return (
     <section className="rs-shipping-panel">
       <div aria-live="polite">
@@ -604,7 +608,84 @@ function ShippingPanel({ lines, readings, onChange }) {
   );
 }
 
-function PriceTag({ item, detail = false }) {
+function DeliveryCard({ item }) {
+  const full = caseOption(item);
+  const estimate = itemDelivery(full);
+  const text = deliveryText(estimate);
+  return (
+    <div className="rs-delivery-card">
+      <span>包税直邮 {text.freight}</span>
+      {!estimate.status && (
+        <span>
+          到家约 <b>{text.total}</b> / {full.packUnit}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function DeliveryBreakdown({ estimate, selected, quantity, loose = false }) {
+  const amounts = deliveryText(estimate);
+  const { shipment, total, domestic } = estimate;
+  const units =
+    selected && (selected.packUnit === "箱" ? usPrice(selected).units : 1);
+  const perCarton = selected && total != null && quantity * units > 1;
+  const unitName =
+    selected &&
+    (selected.packUnit === "箱"
+      ? selected.group === "浓缩蛋白液"
+        ? "袋"
+        : "盒"
+      : selected.packUnit);
+  return (
+    <div className="rs-delivery-breakdown" aria-live="polite">
+      <div className="rs-cost-row">
+        <span>
+          {selected
+            ? quantity + " " + selected.packUnit + "商品价"
+            : "商品参考合计"}
+        </span>
+        <b>{usd(estimate.subtotal)}</b>
+      </div>
+      <div className="rs-cost-row">
+        <span>包税直邮费</span>
+        <b>{amounts.freight}</b>
+      </div>
+      {domestic && (
+        <small className="rs-rate-basis">
+          {shippingNote}
+          {estimate.billedLb != null && (
+            <span>
+              {" "}
+              ·{" "}
+              {shipment.lb < estimate.billedLb
+                ? "按 1 磅计费"
+                : "按 " + pounds(shipment.lb)}
+            </span>
+          )}
+        </small>
+      )}
+      <div className="rs-cost-row rs-cost-final">
+        <strong>预估到家价</strong>
+        <strong>{amounts.total}</strong>
+      </div>
+      {perCarton && (
+        <span className="rs-unit-total">
+          到家折合 {usd(Math.round(total / (quantity * units)))} / {unitName}
+        </span>
+      )}
+      <div className="rs-cost-row rs-fee-line">
+        <span>代购费</span>
+        <b>每单另报，未计入</b>
+      </div>
+      <small>{estimate.notes}</small>
+      {loose && <small>散件按整箱比例估算，能否拆售及实际单价待确认。</small>}
+    </div>
+  );
+}
+
+function PriceTag({ item, order }) {
+  const detail = Boolean(order);
   const { cents, units, store, source } = usPrice(item);
   return (
     <div
@@ -624,8 +705,13 @@ function PriceTag({ item, detail = false }) {
         )}
       </div>
       {units > 1 && <span className="rs-each">{perUnitLabel(item)}</span>}
-      {detail && (
+      {detail ? (
         <>
+          <DeliveryBreakdown
+            estimate={order.estimate}
+            selected={order.selected}
+            quantity={order.quantity}
+          />
           <a
             className="rs-source"
             href={source}
@@ -636,20 +722,18 @@ function PriceTag({ item, detail = false }) {
             <ExternalLink size={13} />
           </a>
           <WeightLabel item={item} detail />
-          <span className="rs-shipping">
-            {shippingNote}，未计税费和代购服务费。
-          </span>
         </>
+      ) : (
+        <DeliveryCard item={item} />
       )}
     </div>
   );
 }
 
-function InquiryAction({ product, add }) {
-  const [wholeCase, setWholeCase] = useState(true);
-  const [quantity, setQuantity] = useState(1);
+function InquiryAction({ product, add, order }) {
+  const { wholeCase, setWholeCase, quantity, setQuantity, selected, estimate } =
+    order;
   const units = usPrice(product).units;
-  const selected = wholeCase ? caseOption(product) : product;
   return (
     <div className="rs-detail-action">
       <div className="rs-ask-controls">
@@ -682,11 +766,11 @@ function InquiryAction({ product, add }) {
       </div>
       <div className="rs-ask-amount">
         <small aria-live="polite">
-          {quantity} {selected.packUnit} 约 {usd(lineCents(selected, quantity))}
+          {quantity} {selected.packUnit}{" "}
+          {estimate.status || "到家约 " + deliveryText(estimate).total}
         </small>
         <small aria-live="polite" className="rs-ask-weight">
-          {isLoose(selected) ? "按箱折算" : "参考重"}{" "}
-          {pounds(lineWeight(selected, quantity).lb)}
+          代购费另报
         </small>
         <button
           type="button"
@@ -965,6 +1049,7 @@ function ProductComparison({ startGroup, targets, demo }) {
               ))}
             </select>
             <span className="rs-compare-price">{retailLabel(product)}</span>
+            <DeliveryCard item={product} />
             <WeightLabel item={product} />
             {usPrice(product).units > 1 && (
               <span className="rs-each">{perUnitLabel(product)}</span>
@@ -1080,7 +1165,8 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const actionLock = useRef(false);
-  const { lines: cartLines, subtotal, loose } = cartEstimate(cart);
+  const { lines: cartLines, loose } = cartEstimate(cart);
+  const cartDelivery = deliveryEstimate(cartLines, readings, region);
   const count = cartLines.reduce((total, line) => total + line.quantity, 0);
   const product = items.find((item) => item.id === panel);
   const targets = profile?.targets || {};
@@ -1309,6 +1395,9 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
       <div className="rs-price-notice">
         <span>美国零售参考价 · {priceDate}</span>
         <span>{shippingNote}</span>
+        <span className="rs-route-notice">
+          寄往中国大陆，含关税和到家派送。{serviceNote}
+        </span>
       </div>
       <div className="rs-searchbar">
         <label className="rs-search">
@@ -1393,7 +1482,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
       <div className="rs-note">
         <ShieldCheck size={21} aria-hidden="true" />
         <p>
-          美国零售价按所选口味和包装核对，未计运费、税费和代购服务费。价格与库存会变动，询价时请再确认。
+          商品按一箱或一瓶单独寄送估算。合寄、拆包及加固后，以实称和商家确认为准。价格和库存会变动。
         </p>
       </div>
 
@@ -1418,107 +1507,18 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
         </ShopDialog>
       )}
       {product && !logging && (
-        <ShopDialog
+        <ProductDetails
           key={product.id}
-          title="商品与营养标签"
+          product={product}
+          profile={profile}
+          demo={demo}
+          targets={targets}
+          openProduct={openProduct}
+          add={add}
+          onLog={onLog}
+          startLog={() => setLogging(true)}
           onClose={() => setPanel("")}
-        >
-          <div className="rs-summary">
-            <ProductGallery item={product} />
-            <div>
-              <span className="rs-brand">
-                {product.brand}
-                {product.brandZh && " · " + product.brandZh}
-              </span>
-              <h3>{product.name}</h3>
-              <p>
-                {product.flavor} · {product.pack}
-              </p>
-              <span className="rs-pill">
-                {product.vitamins ? product.serving : product.group}
-              </span>
-              {product.sku && (
-                <small className="rs-item-code">货号 {product.sku}</small>
-              )}
-              {product.upc && (
-                <small className="rs-item-code">UPC {product.upc}</small>
-              )}
-              {publicTrial && <CopyProductLink item={product} />}
-            </div>
-          </div>
-          <FlavorPicker
-            family={families.find((f) => f.includes(product))}
-            item={product}
-            onPick={(option) => {
-              if (product.id !== option.id) openProduct(option.id);
-            }}
-          />
-          <PriceTag item={product} detail />
-          {product.vitamins ? (
-            <>
-              <div className="rs-note rs-supplement-note">
-                <ShieldCheck size={19} />
-                <p>{product.note}</p>
-              </div>
-              <SupplementTable products={[product]} />
-            </>
-          ) : (
-            <NutritionTable
-              products={[product]}
-              targets={targets}
-              demo={demo}
-            />
-          )}
-          <div className="rs-allergens">
-            <div>
-              <small>过敏原及配料提示</small>
-              <strong>{product.allergens}</strong>
-            </div>
-            <div>
-              <small>{demo ? "示例" : "个人"}档案过敏原备注</small>
-              <strong>{profile?.allergies?.trim() || "未填写"}</strong>
-            </div>
-          </div>
-          <p className="rs-body-text">{product.ingredients}</p>
-          {!product.vitamins && (
-            <p className="rs-body-text">
-              {product.note} 请和营养师核对每份含量与个人饮食安排。
-            </p>
-          )}
-          <div className="rs-source-links">
-            {product.labelUrl && (
-              <a
-                className="rs-source"
-                href={product.labelUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                查看原版标签 <ExternalLink size={14} />
-              </a>
-            )}
-            <a
-              className="rs-source"
-              href={product.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              查看美国原厂资料 <ExternalLink size={14} />
-            </a>
-          </div>
-          {onLog && !product.vitamins && (
-            <div className="rs-intake-entry">
-              <button
-                className="rs-outline"
-                type="button"
-                onClick={() => setLogging(true)}
-              >
-                <CupSoda size={16} />
-                记录已饮用量
-              </button>
-            </div>
-          )}
-          <InquiryAction product={product} add={add} />
-        </ShopDialog>
+        />
       )}
       {panel === "compare" && (
         <ShopDialog
@@ -1624,23 +1624,8 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                   </div>
                 ))}
               </div>
-              <div className="rs-price-total" aria-live="polite">
-                <div>
-                  <strong>商品参考合计</strong>
-                  <strong>{usd(subtotal)}</strong>
-                </div>
-                <span>{shippingNote} · 未计税费和代购服务费</span>
-                {loose && (
-                  <span>散件按整箱比例估算，能否拆售及实际单价待确认。</span>
-                )}
-              </div>
-              <ShippingPanel
-                lines={cartLines}
-                readings={readings}
-                onChange={saveMeasurements}
-              />
               <label className="rs-field">
-                收货国家或地区（选填）
+                收货国家或地区（中国大陆可留空）
                 <input
                   value={region}
                   onChange={(event) => setRegion(event.target.value)}
@@ -1648,11 +1633,20 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                   placeholder="例如：中国大陆、美国"
                 />
               </label>
+              <div className="rs-cart-delivery">
+                <DeliveryBreakdown estimate={cartDelivery} loose={loose} />
+              </div>
+              <ShippingPanel
+                lines={cartLines}
+                readings={readings}
+                shipment={cartDelivery.shipment}
+                onChange={saveMeasurements}
+              />
               <div className="rs-note">
                 <Package size={20} aria-hidden="true" />
                 <p>
                   {publicTrial
-                    ? "下载清单包含商品、数量、参考价、重量、资料来源和收货地区。请以商家最终报价为准。"
+                    ? "下载清单包含商品、重量和预估运费。代购费由商家按本单另报，请以商家最终报价为准。"
                     : "提交后，商家只会收到商品、数量与收货地区。健康档案和饮食记录留在本机。"}
                 </p>
               </div>
@@ -1710,5 +1704,121 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
         </ShopDialog>
       )}
     </section>
+  );
+}
+
+function ProductDetails({
+  product,
+  profile,
+  demo,
+  targets,
+  openProduct,
+  add,
+  onLog,
+  startLog,
+  onClose,
+}) {
+  const [wholeCase, setWholeCase] = useState(true);
+  const [quantity, setQuantity] = useState(1);
+  const selected = wholeCase ? caseOption(product) : product;
+  const estimate = itemDelivery(selected, quantity);
+  const order = {
+    wholeCase,
+    setWholeCase,
+    quantity,
+    setQuantity,
+    selected,
+    estimate,
+  };
+  return (
+    <ShopDialog key={product.id} title="商品与营养标签" onClose={onClose}>
+      <div className="rs-summary">
+        <ProductGallery item={product} />
+        <div>
+          <span className="rs-brand">
+            {product.brand}
+            {product.brandZh && " · " + product.brandZh}
+          </span>
+          <h3>{product.name}</h3>
+          <p>
+            {product.flavor} · {product.pack}
+          </p>
+          <span className="rs-pill">
+            {product.vitamins ? product.serving : product.group}
+          </span>
+          {product.sku && (
+            <small className="rs-item-code">货号 {product.sku}</small>
+          )}
+          {product.upc && (
+            <small className="rs-item-code">UPC {product.upc}</small>
+          )}
+          {publicTrial && <CopyProductLink item={product} />}
+        </div>
+      </div>
+      <FlavorPicker
+        family={families.find((f) => f.includes(product))}
+        item={product}
+        onPick={(option) => {
+          if (product.id !== option.id) openProduct(option.id);
+        }}
+      />
+      <PriceTag item={product} order={order} />
+      {product.vitamins ? (
+        <>
+          <div className="rs-note rs-supplement-note">
+            <ShieldCheck size={19} />
+            <p>{product.note}</p>
+          </div>
+          <SupplementTable products={[product]} />
+        </>
+      ) : (
+        <NutritionTable products={[product]} targets={targets} demo={demo} />
+      )}
+      <div className="rs-allergens">
+        <div>
+          <small>过敏原及配料提示</small>
+          <strong>{product.allergens}</strong>
+        </div>
+        <div>
+          <small>{demo ? "示例" : "个人"}档案过敏原备注</small>
+          <strong>{profile?.allergies?.trim() || "未填写"}</strong>
+        </div>
+      </div>
+      <p className="rs-body-text">{product.ingredients}</p>
+      {!product.vitamins && (
+        <p className="rs-body-text">
+          {product.note} 请和营养师核对每份含量与个人饮食安排。
+        </p>
+      )}
+      <div className="rs-source-links">
+        {product.labelUrl && (
+          <a
+            className="rs-source"
+            href={product.labelUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            查看原版标签 <ExternalLink size={14} />
+          </a>
+        )}
+        <a
+          className="rs-source"
+          href={product.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          查看美国原厂资料 <ExternalLink size={14} />
+        </a>
+      </div>
+      {onLog && !product.vitamins && (
+        <div className="rs-intake-entry">
+          <button className="rs-outline" type="button" onClick={startLog}>
+            <CupSoda size={16} />
+            记录已饮用量
+          </button>
+        </div>
+      )}
+      <InquiryAction product={product} add={add} order={order} />
+    </ShopDialog>
   );
 }

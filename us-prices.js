@@ -10,7 +10,9 @@ import {
 
 // One-time US retail prices in cents. Do not include shipping, tax or subscriptions.
 export const priceDate = "2026-12-12";
-export const shippingNote = "美国直邮费待确认";
+// A 食品保健品身份证包税专线. First and subsequent pounds have the same rate.
+export const deliveryRate = { centsPerLb: 480, minimumLb: 1 };
+export const serviceNote = "代购费每单另报，未计入预估到家价。";
 const nova = {
   units: 24,
   store: "Healthy Kin",
@@ -79,6 +81,80 @@ const retail = {
 };
 
 export const usd = (cents) => "US$" + (cents / 100).toFixed(2);
+export const shippingNote =
+  "A 线包税直邮 · " +
+  usd(deliveryRate.centsPerLb) +
+  "/磅 · " +
+  deliveryRate.minimumLb +
+  " 磅起";
+
+export function deliveryEstimate(lines, readings = {}, region = "") {
+  const shipment = shippingEstimate(lines, readings);
+  const subtotal = lines.reduce((sum, line) => sum + line.cents, 0);
+  const destination = region.trim().toLowerCase().replace(/\s/g, "");
+  const domestic = [
+    "",
+    "中国",
+    "中国大陆",
+    "大陆",
+    "中国内地",
+    "内地",
+    "中国大陆地区",
+    "中国（大陆）",
+    "中国(大陆)",
+    "cn",
+    "chn",
+    "china",
+    "mainlandchina",
+    "chinamainland",
+  ].includes(destination);
+  const status = !domestic
+    ? "其他地区另询"
+    : shipment.incomplete || !(shipment.lb > 0)
+      ? "待补重量"
+      : "";
+  // A cart is one estimated parcel. Apply the minimum once and round to cents
+  // only after multiplying the full fractional weight (including any padding).
+  const billedLb = status
+    ? null
+    : Math.max(deliveryRate.minimumLb, shipment.lb);
+  const fee = status
+    ? null
+    : Math.round(Number((billedLb * deliveryRate.centsPerLb).toFixed(8)));
+  const total = status ? null : subtotal + fee;
+  const notes = [];
+  if (!domestic) notes.push("A 线仅用于寄往中国大陆的估算。");
+  else {
+    notes.push(
+      "美国寄往中国大陆，按单包实重估算，含关税和到家派送。拆包时每包单独起算。",
+    );
+    if (lines.some(({ item }) => (item.productId ?? item.id) === "prosource"))
+      notes.push("浓缩蛋白液暂按 A 线试算，寄送前需确认。");
+  }
+  return {
+    shipment,
+    subtotal,
+    status,
+    billedLb,
+    fee,
+    total,
+    domestic,
+    notes: notes.join(""),
+  };
+}
+
+export function itemDelivery(item, quantity = 1) {
+  return deliveryEstimate([
+    { item, quantity, cents: lineCents(item, quantity) },
+  ]);
+}
+
+export function deliveryText(estimate) {
+  return {
+    freight: estimate.status || usd(estimate.fee),
+    total: estimate.status || usd(estimate.total),
+  };
+}
 export function usPrice(item) {
   return retail[item.productId ?? item.id];
 }
@@ -138,12 +214,14 @@ export function cartEstimate(cart) {
 
 export function inquirySummary(cart, region, readings = {}) {
   const { lines, subtotal, loose } = cartEstimate(cart);
-  const shipping = shippingEstimate(lines, readings);
+  const estimate = deliveryEstimate(lines, readings, region);
+  const shipping = estimate.shipment;
+  const amounts = deliveryText(estimate);
   return [
     "美国营养品代购询价清单",
     new Date().toLocaleDateString("zh-CN"),
     "",
-    "收货国家或地区：" + (region.trim() || "待确认"),
+    "收货国家或地区：" + (region.trim() || "中国大陆（默认试算）"),
     "美国零售参考价（美元） · " + priceDate + " 核对",
     "重量资料 · " + weightDate + " 核对，磅（lb）",
     "",
@@ -178,8 +256,14 @@ export function inquirySummary(cart, region, readings = {}) {
     shipping.summary,
     shipping.notes,
     ...(loose ? ["散件按整箱比例估算，能否拆售及实际单价待确认。"] : []),
-    shippingNote + "，以上未计运费、税费及代购服务费。",
-    "请确认可购包装、商品价格、运费、税费及预计时效后提供报价。",
+    ...(estimate.domestic ? [shippingNote] : []),
+    "包税直邮费 " + amounts.freight,
+    "预估到家价 " + amounts.total,
+    estimate.notes,
+    serviceNote,
+    "本单代购费（商家填写）  US$ __________",
+    "最终报价（商家填写）    US$ __________",
+    "请确认商品、实际运费、代购费及预计时效后报价。",
     "本清单用于询价，尚未下单或付款。",
   ].join("\r\n");
 }

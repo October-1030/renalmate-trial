@@ -1,16 +1,32 @@
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import { labels, listInquiries, saveQuote } from "./inquiry-store.mjs";
+import {
+  labels,
+  listInquiries,
+  quoteAmounts,
+  saveQuote,
+} from "./inquiry-store.mjs";
 
 const help = `肾伴 · 商家询价
 
 node merchant.mjs                 查看询价并逐项填写报价
 node merchant.mjs list            查看所有询价及已发布的报价
 node merchant.mjs quote <编号>    交互填写该询价的报价
-node merchant.mjs quote <编号> USD <商品合计> <运费> <税费> ["备注"]
+node merchant.mjs quote <编号> USD <商品合计> <运费> <税费> ["备注"] [--fee <本单代购费>]
 
-币种支持 USD 或 CNY。费用最多两位小数，所有商品合计只填一次。
-例如商品 24.50、运费 3.25、税费 1.50，患者将看到总额 29.25。`;
+币种支持 USD 或 CNY。费用最多两位小数，代购费按整单填一次。
+不填代购费时暂不计入总额，填 0 表示明确免收。
+A 线运费已含关税时，请勿重复计入同一笔关税。
+例如商品 24.50、运费 3.25、税费 1.50，合计 29.25。加上 --fee 2.00 后总额为 31.25。`;
+
+function showAmounts(q) {
+  const fee =
+    q.serviceFee == null ? "" : " + 代购费 " + q.serviceFee.toFixed(2);
+  console.log(
+    `   ${q.currency}  商品 ${q.products.toFixed(2)} + 运费 ${q.shipping.toFixed(2)} + 税费 ${q.tax.toFixed(2)}${fee} = 总额 ${q.total.toFixed(2)}`,
+  );
+  if (q.serviceFee == null) console.log("   代购费未注明，暂未计入总额。");
+}
 
 function showInquiry(row, i) {
   const stamp = new Date(row.createdAt).toLocaleString("zh-CN", {
@@ -32,37 +48,21 @@ function showInquiry(row, i) {
   );
   if (row.quote) {
     const q = row.quote;
-    console.log(
-      "   " +
-        q.currency +
-        "  商品 " +
-        q.products.toFixed(2) +
-        " + 运费 " +
-        q.shipping.toFixed(2) +
-        " + 税费 " +
-        q.tax.toFixed(2) +
-        " = 总额 " +
-        q.total.toFixed(2),
-    );
+    showAmounts(q);
     if (q.note) console.log("   备注：" + q.note);
   }
 }
 
-async function quote(id, currency, products, shipping, tax, note) {
-  const result = await saveQuote(id, {
-    currency: currency.toUpperCase(),
-    products,
-    shipping,
-    tax,
-    note,
-  });
+async function quote(id, details) {
+  const result = await saveQuote(id, details);
   console.log("已发布报价，患者可刷新询价查看。");
   showInquiry(result, 0);
 }
 
 async function interactive(rows, selected) {
+  if (selected?.quote) return showInquiry(selected, 0);
   if (!stdin.isTTY)
-    throw Error("交互菜单需要终端；在脚本中请使用完整的 quote 命令。");
+    throw Error("交互菜单需要终端。在脚本中请使用完整的 quote 命令。");
   const rl = createInterface({ input: stdin, output: stdout });
   try {
     let order = selected;
@@ -84,32 +84,51 @@ async function interactive(rows, selected) {
         .toUpperCase() || "USD";
     const products = (await rl.question("商品合计：")).trim();
     const shipping = (await rl.question("运费：")).trim();
+    console.log("A 线运费已含关税时，请勿重复计入同一笔关税。");
     const tax = (await rl.question("税费：")).trim();
+    const serviceFee = (
+      await rl.question("本单代购费（选填，回车暂不计入，填 0 表示免收）：")
+    ).trim();
     const note = (
       await rl.question(
         order.region
           ? "报价备注（可留空）："
-          : "收货地区待确认；请在备注中说明报价适用地区或运费条件：",
+          : "收货地区待确认，请在备注中说明报价适用地区或运费条件：",
       )
     ).trim();
+    const details = { currency, products, shipping, tax, serviceFee, note };
+    showAmounts(quoteAmounts(details));
     const answer = (
       await rl.question("发布后患者即可查看。输入 Y 发布，回车取消：")
     ).trim();
-    if (answer.toUpperCase() === "Y")
-      await quote(order.id, currency, products, shipping, tax, note);
+    if (answer.toUpperCase() === "Y") await quote(order.id, details);
   } finally {
     rl.close();
   }
 }
 
 async function run(args) {
-  const [command, id, currency, products, shipping, tax, note = ""] = args;
+  const [command, id, currency, products, shipping, tax, ...options] = args;
   if (["--help", "-h", "help"].includes(command)) {
     console.log(help);
     return;
   }
-  if (command === "quote" && args.length >= 6 && args.length <= 7)
-    return quote(id, currency, products, shipping, tax, note);
+  if (command === "quote" && args.length >= 6) {
+    let serviceFee;
+    if (options.at(-2) === "--fee") {
+      serviceFee = options.pop();
+      options.pop();
+    }
+    if (options.length > 1 || options[0] === "--fee") throw Error(help);
+    return quote(id, {
+      currency: currency.toUpperCase(),
+      products,
+      shipping,
+      tax,
+      note: options[0],
+      serviceFee,
+    });
+  }
   if (
     command &&
     !(command === "quote" && args.length === 2) &&

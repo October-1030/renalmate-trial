@@ -67,7 +67,7 @@ test("An old single carton stays distinct from a new case, including in download
   assert.match(summary, /237 mL × 24 盒 \/ 箱.*2 箱/);
   assert.match(summary, /237 mL \/ 盒.*1 盒/);
   assert.ok(summary.includes("US$240.68"));
-  assert.ok(summary.includes("美国直邮费待确认"));
+  assert.ok(summary.includes("A 线包税直邮"));
   assert.ok(summary.includes("Thrifty White"));
   assert.ok(summary.includes("G&L Medical Supplies"));
 });
