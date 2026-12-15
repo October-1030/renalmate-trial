@@ -87,7 +87,10 @@ const dialyvite = {
     "维生素 B₁₂ 为甲钴胺。标签中 800 μg 叶酸相当于 1,333 μg 膳食叶酸当量。辅料包括微晶纤维素、淀粉和硬脂酸钙等。",
   allergens: "请核对瓶身配料和过敏原声明。",
   note: "本页为美国 HP20 普通片。请确认瓶身型号，切勿自行替换处方品种或叠加其他复合维生素。",
-  url: "https://www.dialyvite.com/dialyvite%20800.html",
+  url:
+    import.meta.env?.VITE_PUBLIC_TRIAL === "true"
+      ? null
+      : "https://www.dialyvite.com/dialyvite%20800.html",
 };
 
 const renaplex = {
@@ -120,7 +123,10 @@ const renaplex = {
     "维生素 B₁₂ 为氰钴胺。辅料包括微晶纤维素、硬脂酸和黄色 6 号色素等。",
   allergens: "厂商页面未单列过敏原，请核对实物标签。",
   note: "请认准 RenaPlex 基础款。RenaPlex-D 的成分不同，请先向透析团队确认具体版本。",
-  url: "https://nephrotech.com/product/renaplex/",
+  url:
+    import.meta.env?.VITE_PUBLIC_TRIAL === "true"
+      ? null
+      : "https://nephrotech.com/product/renaplex/",
 };
 
 // A family shares one card. Each selection keeps its own photo, label and inquiry ID.

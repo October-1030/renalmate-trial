@@ -1,3 +1,4 @@
+const publicTrial = import.meta.env?.VITE_PUBLIC_TRIAL === "true";
 // US retail pack or case weights, in pounds. Never infer weight from fluid volume.
 // Weight sources were checked separately from the price sources.
 export const weightDate = "2026-12-14";
@@ -37,29 +38,39 @@ const weights = {
     source: "Opentip",
     dimensions: "12.2 × 8.5 × 5.63",
     note: "商家另列净重 13.67 磅，运费估算采用含包装的发货重。",
-    url: "https://www.opentip.com/Novasource-Renal-Renal-Vanilla-8-01-Fluid-Ounce-24-Per-Case-p-13277525.html",
+    url: publicTrial
+      ? null
+      : "https://www.opentip.com/Novasource-Renal-Renal-Vanilla-8-01-Fluid-Ounce-24-Per-Case-p-13277525.html",
   },
   "novasource-strawberry": {
     ...wilburn,
     lb: 15.1,
-    url: "https://wilburnmedicalusa.com/product/nestle-novasource-4390036922-renal/",
+    url: publicTrial
+      ? null
+      : "https://wilburnmedicalusa.com/product/nestle-novasource-4390036922-renal/",
   },
   "novasource-cafe": {
     ...wilburn,
     lb: 15.1,
-    url: "https://wilburnmedicalusa.com/product/nestle-novasource-4390018544-renal/",
+    url: publicTrial
+      ? null
+      : "https://wilburnmedicalusa.com/product/nestle-novasource-4390018544-renal/",
   },
   "kate-renal": {
     ...mfi,
     units: 12,
     lb: 8,
-    url: "https://mfimedical.com/products/oral-supplement-kate-farms-renal-support-1-8-vanilla-flavor-liquid-8-45-oz-carton?variant=42969488162893",
+    url: publicTrial
+      ? null
+      : "https://mfimedical.com/products/oral-supplement-kate-farms-renal-support-1-8-vanilla-flavor-liquid-8-45-oz-carton?variant=42969488162893",
   },
   prosource: {
     ...mfi,
     units: 100,
     lb: 9.11,
-    url: "https://mfimedical.com/products/oral-supplement-prosource-nocarb-neutral-flavor-liquid-1-oz-pouch",
+    url: publicTrial
+      ? null
+      : "https://mfimedical.com/products/oral-supplement-prosource-nocarb-neutral-flavor-liquid-1-oz-pouch",
   },
   "mason-renal": {
     units: 1,
@@ -67,7 +78,9 @@ const weights = {
     label: "单瓶发货重",
     source: "Vitacost",
     note: "按 UPC 311845186010 核对，采用商家标注的单瓶发货重。",
-    url: "https://www.vitacost.com/products/mason-natural-renal-multivitamin-100-caplets-151896",
+    url: publicTrial
+      ? null
+      : "https://www.vitacost.com/products/mason-natural-renal-multivitamin-100-caplets-151896",
   },
   "dialyvite-800": {
     units: 1,
@@ -75,7 +88,7 @@ const weights = {
     label: "单瓶估重",
     source: "Target",
     note: "商家标注的是 100 片普通装的预估发货重，实际包装可能有差异。",
-    url: "https://www.target.com/p/-/A-1004909814",
+    url: publicTrial ? null : "https://www.target.com/p/-/A-1004909814",
   },
   renaplex: {
     units: 1,
@@ -83,7 +96,7 @@ const weights = {
     label: "单瓶重量",
     source: "Nephro-Tech",
     note: "厂家未公布这款 100 片装的发货重。可在询价清单中填写实称重量。",
-    url: "https://nephrotech.com/product/renaplex/",
+    url: publicTrial ? null : "https://nephrotech.com/product/renaplex/",
     linkLabel: "查看原厂规格",
   },
 };

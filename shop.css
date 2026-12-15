@@ -809,7 +809,6 @@
   margin: 0 0 14px;
 }
 .rs-flavors button,
-.rs-label-button,
 .rs-enlarge {
   border-radius: 8px;
   color: #275746;
@@ -836,7 +835,7 @@
   overflow: hidden;
 }
 .rs-enlarge .rs-image {
-  width: clamp(104px, 30vw, 150px);
+  width: clamp(104px, 32vw, 164px);
   height: 155px;
   padding: 9px;
 }
@@ -874,25 +873,6 @@
   justify-content: center;
   background: #f0f6f1;
   padding: 7px 0;
-}
-.rs-label-button {
-  font-weight: 650;
-  padding: 5px;
-}
-.rs-expanded {
-  display: block;
-  max-width: 100%;
-  width: 100%;
-  height: min(55dvh, 500px);
-  object-fit: contain;
-  margin: auto;
-}
-.rs-caption {
-  text-align: center;
-  margin: 12px 0 0;
-}
-.rs-image-tabs {
-  margin-bottom: 12px;
 }
 .rs-dialog .rs-summary {
   gap: 13px;
@@ -1524,8 +1504,8 @@
   }
 }
 @media (min-width: 561px) {
-  .rs-product-photo:hover img {
-    transform: scale(1.05);
+  .rs-product-photo:hover img[data-photo] {
+    transform: translate(-50%, -50%) scale(1.04);
   }
   .rs-product-photo img {
     transition: transform 0.18s;

@@ -689,7 +689,7 @@ function App() {
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <span>
             <strong>肾伴</strong>
-            <small>RENALMATE 1.1.7</small>
+            <small>RENALMATE 1.1.8</small>
           </span>
         </button>
         <nav aria-label="主导航">
@@ -723,7 +723,7 @@ function App() {
         <button className="brand" onClick={() => changePage("overview")}>
           <img src={import.meta.env.BASE_URL + "brand.svg"} alt="" />
           <strong>肾伴</strong>
-          <small>1.1.7</small>
+          <small>1.1.8</small>
         </button>
         {sizeToggle}
         <button className="mobile-account" onClick={() => setPanel("account")}>
@@ -989,7 +989,7 @@ function App() {
         </Dialog>
       )}
       {panel === "guide" && (
-        <Dialog title="肾伴 1.1.7 使用指南" onClose={() => setPanel("")}>
+        <Dialog title="肾伴 1.1.8 使用指南" onClose={() => setPanel("")}>
           <div className="guide-item">
             <CalendarDays />
             <div>
@@ -1040,7 +1040,7 @@ function App() {
               <h3>整理美国代购需求</h3>
               <p>
                 {import.meta.env.VITE_PUBLIC_TRIAL === "true"
-                  ? "切换口味查看美国参考价、箱规和重量。商城按最近公布的美元兑人民币汇率估算每箱到家价和每盒均价。请留意汇率日期。原包装之外，每个包裹的直邮纸箱和填充物暂按 1 磅估重。合寄只加一次，可在商品详情或询价清单改填实际外箱重量。蛋白饮品可按箱或按盒询价，中国大陆按 A 线实重估算包税直邮费，1 磅起算。代购费每单另报。点包装图查看标签。可分别对比维生素和营养饮品、记录实际饮用量或下载询价清单。使用前请让透析团队核对配方和用药。"
+                  ? "切换口味查看美国参考价、箱规和重量。商城按最近公布的美元兑人民币汇率估算每箱到家价和每盒均价。请留意汇率日期。原包装之外，每个包裹的直邮纸箱和填充物暂按 1 磅估重。合寄只加一次，可在商品详情或询价清单改填实际外箱重量。蛋白饮品可按箱或按盒询价，中国大陆按 A 线实重估算包税直邮费，1 磅起算。代购费每单另报。点商品图进入相册，左右滑动切换，放大后可拖动查看标签。可分别对比维生素和营养饮品、记录实际饮用量或下载询价清单。使用前请让透析团队核对配方和用药。"
                   : "查看包装、每份成分和过敏原，加入清单后提交询价。在“我的询价”刷新商家报价，也可以下载清单另行联系。"}
               </p>
             </div>

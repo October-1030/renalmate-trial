@@ -9,6 +9,8 @@ import {
   withKg,
 } from "./shipping-weights.js";
 
+// Merchant URLs stay out of the public trial and its exported inquiries.
+const publicTrial = import.meta.env?.VITE_PUBLIC_TRIAL === "true";
 // One-time US retail prices in cents. Do not include shipping, tax or subscriptions.
 export const priceDate = "2026-12-12";
 // A 食品保健品身份证包税专线. First and subsequent pounds have the same rate.
@@ -17,8 +19,9 @@ export const serviceNote = "代购费每单另报，未计入预估到家价。"
 const nova = {
   units: 24,
   store: "Healthy Kin",
-  source:
-    "https://www.healthykin.com/p-395-novasource-renal-supplement-nutrition.aspx",
+  source: publicTrial
+    ? null
+    : "https://www.healthykin.com/p-395-novasource-renal-supplement-nutrition.aspx",
 };
 
 const retail = {
@@ -26,41 +29,47 @@ const retail = {
     cents: 1522,
     units: 1,
     store: "Thrifty White",
-    source:
-      "https://shop.thriftywhite.com/mason-natural-renal-multivitamin-caplets-100-ct/",
+    source: publicTrial
+      ? null
+      : "https://shop.thriftywhite.com/mason-natural-renal-multivitamin-caplets-100-ct/",
   },
   "dialyvite-800": {
     cents: 1045,
     units: 1,
     store: "Dialyvite",
-    source: "https://www.dialyvite.com/dialyvite%20800.html",
+    source: publicTrial
+      ? null
+      : "https://www.dialyvite.com/dialyvite%20800.html",
   },
   renaplex: {
     cents: 900,
     units: 1,
     store: "Nephro-Tech",
-    source: "https://nephrotech.com/product/renaplex/",
+    source: publicTrial ? null : "https://nephrotech.com/product/renaplex/",
   },
   nepro: {
     cents: 11043,
     units: 24,
     store: "G&L Medical Supplies",
-    source:
-      "https://glmedicalsupplies.com/nepro-with-carbsteady-vanilla-therapeutic-nutrition-for-people-on-dialysis-8-ounce-carton-64803/",
+    source: publicTrial
+      ? null
+      : "https://glmedicalsupplies.com/nepro-with-carbsteady-vanilla-therapeutic-nutrition-for-people-on-dialysis-8-ounce-carton-64803/",
   },
   "nepro-berry": {
     cents: 10200,
     units: 24,
     store: "Abbott Store",
-    source:
-      "https://abbottstore.com/therapeutic-nutrition/nepro/nepro/nepro-with-carbsteady-shake/nepro-with-carbsteady-mixed-berry-8-fl-oz-tetra-case-of-24-64796.html",
+    source: publicTrial
+      ? null
+      : "https://abbottstore.com/therapeutic-nutrition/nepro/nepro/nepro-with-carbsteady-shake/nepro-with-carbsteady-mixed-berry-8-fl-oz-tetra-case-of-24-64796.html",
   },
   "nepro-pecan": {
     cents: 10200,
     units: 24,
     store: "Abbott Store",
-    source:
-      "https://abbottstore.com/therapeutic-nutrition/nepro/nepro/nepro-with-carbsteady-shake/nepro-with-carbsteady-butter-pecan-8-fl-oz-tetra-case-of-24-64798.html",
+    source: publicTrial
+      ? null
+      : "https://abbottstore.com/therapeutic-nutrition/nepro/nepro/nepro-with-carbsteady-shake/nepro-with-carbsteady-butter-pecan-8-fl-oz-tetra-case-of-24-64798.html",
   },
   novasource: { ...nova, cents: 12495 },
   "novasource-strawberry": { ...nova, cents: 11495 },
@@ -69,15 +78,17 @@ const retail = {
     cents: 7108,
     units: 12,
     store: "Carewell",
-    source:
-      "https://www.carewell.com/product/kate-farms-1-8-renal-support-nutritional-shake-vanilla/?sku=811112030652-CS12",
+    source: publicTrial
+      ? null
+      : "https://www.carewell.com/product/kate-farms-1-8-renal-support-nutritional-shake-vanilla/?sku=811112030652-CS12",
   },
   prosource: {
     cents: 17020,
     units: 100,
     store: "Hey Med Supply",
-    source:
-      "https://heymedsupply.com/protein-supplement-prosource-nocarb-unflavored-1-oz-bottle-concentrate-11476-case-100/",
+    source: publicTrial
+      ? null
+      : "https://heymedsupply.com/protein-supplement-prosource-nocarb-unflavored-1-oz-bottle-concentrate-11476-case-100/",
   },
 };
 
@@ -284,9 +295,11 @@ export function inquirySummary(cart, region, readings = {}, fx = null) {
               ? "（按整箱折算）"
               : ""),
         "重量资料 " + pack.source + " · " + pack.note,
-        (pack.linkLabel || "查看重量来源") + " " + pack.url,
-        "价格来源 " + store + " " + source,
-        "品牌资料 " + item.url,
+        ...(pack.url
+          ? [(pack.linkLabel || "查看重量来源") + " " + pack.url]
+          : []),
+        "价格来源 " + store + (source ? " " + source : ""),
+        ...(item.url ? ["品牌资料 " + item.url] : []),
         "",
       ];
     }),

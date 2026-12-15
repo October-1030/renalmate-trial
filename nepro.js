@@ -51,6 +51,6 @@ export const nepro = [
     flavor: "奶油山核桃味",
     image: "shop-nepro-pecan.webp",
     tone: "honey",
-    url: "https://abbottstore.com/therapeutic-nutrition/nepro/nepro/nepro-with-carbsteady-shake/nepro-with-carbsteady-butter-pecan-8-fl-oz-tetra-case-of-24-64798.html",
+    url: "https://www.abbottnutrition.com/our-products/nepro-with-carbsteady",
   },
 ];

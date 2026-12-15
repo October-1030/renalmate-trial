@@ -12,7 +12,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  ZoomIn,
   ShieldCheck,
   ShoppingBag,
   Trash2,
@@ -50,6 +49,7 @@ import {
 import { ExchangeProvider, RateNotice, useExchange } from "./ExchangeRate.jsx";
 import { yuan } from "./exchange-rate.js";
 import "./shop.css";
+import { ProductImage, ProductGallery, PhotoCount } from "./ProductGallery.jsx";
 
 const metrics = [
   ["protein", "蛋白质", "g"],
@@ -207,17 +207,6 @@ function readCart() {
   }
 }
 
-function ProductImage({ item, className = "" }) {
-  return (
-    <div className={`rs-image rs-${item.tone} ${className}`}>
-      <img
-        src={`${import.meta.env.BASE_URL}images/${item.image}`}
-        alt={`${item.brand} ${item.name}，${item.flavor}包装`}
-      />
-    </div>
-  );
-}
-
 export function ShopPreview({ onOpen }) {
   const item = items[0];
   return (
@@ -246,7 +235,7 @@ export function ShopPreview({ onOpen }) {
   );
 }
 
-function ShopDialog({ title, children, onClose }) {
+function ShopDialog({ title, children, onClose, className = "" }) {
   const dialog = useRef(null);
   useEffect(() => {
     const element = dialog.current;
@@ -258,7 +247,7 @@ function ShopDialog({ title, children, onClose }) {
   return (
     <dialog
       ref={dialog}
-      className="rs-dialog"
+      className={"rs-dialog " + className}
       aria-label={title}
       onCancel={(event) => {
         event.stopPropagation();
@@ -501,14 +490,16 @@ function WeightLabel({ item, detail = false }) {
         <span>
           {pack.source} · {weightDate} 核对
         </span>
-        <a
-          className="rs-source"
-          href={pack.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {pack.linkLabel || "查看重量来源"} <ExternalLink size={13} />
-        </a>
+        {pack.url && (
+          <a
+            className="rs-source"
+            href={pack.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {pack.linkLabel || "查看重量来源"} <ExternalLink size={13} />
+          </a>
+        )}
       </div>
     </section>
   );
@@ -813,15 +804,19 @@ function PriceTag({ item, order }) {
             selected={order.selected}
             quantity={order.quantity}
           />
-          <a
-            className="rs-source"
-            href={source}
-            target="_blank"
-            rel="noreferrer"
-          >
-            价格来源 · {store}
-            <ExternalLink size={13} />
-          </a>
+          {source ? (
+            <a
+              className="rs-source"
+              href={source}
+              target="_blank"
+              rel="noreferrer"
+            >
+              价格来源 · {store}
+              <ExternalLink size={13} />
+            </a>
+          ) : (
+            <span className="rs-price-date">价格来源 · {store}</span>
+          )}
           <WeightLabel item={item} detail />
         </>
       ) : (
@@ -908,6 +903,7 @@ function ProductCard({ family, item, onPick, onOpen }) {
         aria-label={"查看" + item.name + "详情"}
       >
         <ProductImage item={item} />
+        <PhotoCount item={item} />
       </button>
       <div className="rs-product-info">
         <span className="rs-brand">
@@ -983,80 +979,6 @@ function CopyProductLink({ item }) {
             onFocus={(e) => e.currentTarget.select()}
           />
         </label>
-      )}
-    </>
-  );
-}
-
-function ProductGallery({ item }) {
-  const [picture, setPicture] = useState("");
-  return (
-    <>
-      <div className="rs-gallery">
-        <button
-          type="button"
-          className="rs-enlarge"
-          aria-label="放大包装"
-          onClick={() => setPicture("front")}
-        >
-          <ProductImage item={item} />
-          <span>
-            <ZoomIn size={15} />
-            放大包装
-          </span>
-        </button>
-        {item.labelImage && (
-          <button
-            type="button"
-            className="rs-label-button"
-            onClick={() => setPicture("label")}
-          >
-            看瓶身成分表
-          </button>
-        )}
-      </div>
-      {picture && (
-        <ShopDialog
-          title={picture === "front" ? "美国版商品包装" : "原瓶成分表"}
-          onClose={() => setPicture("")}
-        >
-          {item.labelImage && (
-            <div className="rs-filters rs-image-tabs">
-              <button
-                type="button"
-                aria-pressed={picture === "front"}
-                onClick={() => setPicture("front")}
-              >
-                正面包装
-              </button>
-              <button
-                type="button"
-                aria-pressed={picture === "label"}
-                onClick={() => setPicture("label")}
-              >
-                瓶身成分表
-              </button>
-            </div>
-          )}
-          <img
-            className="rs-expanded"
-            src={
-              import.meta.env.BASE_URL +
-              "images/" +
-              (picture === "front" ? item.image : item.labelImage)
-            }
-            alt={
-              item.brand +
-              " " +
-              item.name +
-              " " +
-              (picture === "front" ? item.flavor : "瓶身成分表")
-            }
-          />
-          <p className="rs-caption">
-            {item.brand} · {item.flavor} · {item.pack}
-          </p>
-        </ShopDialog>
       )}
     </>
   );
@@ -1186,17 +1108,19 @@ function ProductComparison({ startGroup, targets, demo }) {
         </>
       )}
       <div className="rs-source-links">
-        {products.map((item) => (
-          <a
-            className="rs-source"
-            href={item.labelUrl || item.url}
-            target="_blank"
-            rel="noreferrer"
-            key={item.id}
-          >
-            {item.shortName} 标签 <ExternalLink size={13} />
-          </a>
-        ))}
+        {products
+          .filter((item) => item.labelUrl || item.url)
+          .map((item) => (
+            <a
+              className="rs-source"
+              href={item.labelUrl || item.url}
+              target="_blank"
+              rel="noreferrer"
+              key={item.id}
+            >
+              {item.shortName} 标签 <ExternalLink size={13} />
+            </a>
+          ))}
       </div>
     </>
   );
@@ -1876,8 +1800,7 @@ function ProductDetails({
   };
   return (
     <ShopDialog key={product.id} title="商品与营养标签" onClose={onClose}>
-      <div className="rs-summary">
-        <ProductGallery item={product} />
+      <ProductGallery key={product.id} item={product} Dialog={ShopDialog}>
         <div>
           <span className="rs-brand">
             {product.brand}
@@ -1898,7 +1821,7 @@ function ProductDetails({
           )}
           {publicTrial && <CopyProductLink item={product} />}
         </div>
-      </div>
+      </ProductGallery>
       <FlavorPicker
         family={families.find((f) => f.includes(product))}
         item={product}
@@ -1945,14 +1868,16 @@ function ProductDetails({
             查看原版标签 <ExternalLink size={14} />
           </a>
         )}
-        <a
-          className="rs-source"
-          href={product.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          查看美国原厂资料 <ExternalLink size={14} />
-        </a>
+        {product.url && (
+          <a
+            className="rs-source"
+            href={product.url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            查看美国原厂资料 <ExternalLink size={14} />
+          </a>
+        )}
       </div>
       {onLog && !product.vitamins && (
         <div className="rs-intake-entry">
