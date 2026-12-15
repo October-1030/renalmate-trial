@@ -1,3 +1,4 @@
+import { fxSource, yuan } from "./exchange-rate.js";
 import { products, itemLabel } from "./products.js";
 import {
   lineWeight,
@@ -181,6 +182,7 @@ export function caseOption(item) {
     productId: item.id,
     id: item.id + "-case-" + units,
     pack: item.fluid + " mL × " + units + " " + item.packUnit + " / 箱",
+    innerUnit: item.packUnit,
     packUnit: "箱",
     shortName: item.shortName + "整箱",
   };
@@ -213,11 +215,35 @@ export function cartEstimate(cart) {
   };
 }
 
-export function inquirySummary(cart, region, readings = {}) {
+// Only average one SKU in a single parcel. Mixing different items makes the
+// allocation of the shared carton and any minimum charge ambiguous.
+export function deliveredYuan(total, fx, item, quantity) {
+  if (total == null || !fx) return [];
+  const single = item && quantity === 1;
+  const rows = [
+    [single ? "每" + item.packUnit + "到家" : "到家合计", yuan(total, fx)],
+  ];
+  if (!item) return rows;
+  if (quantity > 1) {
+    rows.push(["平均每" + item.packUnit, yuan(total, fx, quantity)]);
+  }
+  if (item.packUnit === "箱") {
+    rows.push([
+      "平均每" + item.innerUnit,
+      yuan(total, fx, quantity * usPrice(item).units),
+    ]);
+  }
+  return rows;
+}
+
+export function inquirySummary(cart, region, readings = {}, fx = null) {
   const { lines, subtotal, loose } = cartEstimate(cart);
   const estimate = deliveryEstimate(lines, readings, region);
   const shipping = estimate.shipment;
   const amounts = deliveryText(estimate);
+  const only = lines.length === 1 ? lines[0] : null;
+  const converted = (cents) =>
+    fx && cents != null ? "（约 " + yuan(cents, fx) + "）" : "";
   return [
     "美国营养品代购询价清单",
     new Date().toLocaleDateString("zh-CN"),
@@ -225,6 +251,17 @@ export function inquirySummary(cart, region, readings = {}) {
     "收货国家或地区：" + (region.trim() || "中国大陆（默认试算）"),
     "美国零售参考价（美元） · " + priceDate + " 核对",
     "重量资料 · " + weightDate + " 核对，磅（lb）",
+    ...(fx
+      ? [
+          "参考汇率 · " +
+            fx.date +
+            " · 1 美元 ≈ " +
+            fx.rate +
+            " 元人民币 · " +
+            fxSource(fx).name,
+          "人民币金额仅供参考，以实际结算汇率为准。",
+        ]
+      : []),
     "",
     ...lines.flatMap(({ item, quantity, cents }) => {
       const product = products.find(
@@ -236,7 +273,7 @@ export function inquirySummary(cart, region, readings = {}) {
       return [
         itemLabel(item) + "｜" + quantity + " " + item.packUnit,
         retailLabel(product) + (units > 1 ? " · " + perUnitLabel(product) : ""),
-        "商品参考小计 " + usd(cents),
+        "商品参考小计 " + usd(cents) + converted(cents),
         weightLabel(product) +
           (pack.dimensions ? " · 原箱尺寸 " + pack.dimensions + " 英寸" : ""),
         "该项含原包装 " +
@@ -253,13 +290,16 @@ export function inquirySummary(cart, region, readings = {}) {
         "",
       ];
     }),
-    "商品参考合计 " + usd(subtotal),
+    "商品参考合计 " + usd(subtotal) + converted(subtotal),
     shipping.summary,
     shipping.notes,
     ...(loose ? ["散件按整箱比例估算，能否拆售及实际单价待确认。"] : []),
     ...(estimate.domestic ? [shippingNote] : []),
-    "包税直邮费 " + amounts.freight,
+    "包税直邮费 " + amounts.freight + converted(estimate.fee),
     "预估到家价 " + amounts.total,
+    ...deliveredYuan(estimate.total, fx, only?.item, only?.quantity).map(
+      ([label, amount]) => label + "约 " + amount,
+    ),
     estimate.notes,
     serviceNote,
     "本单代购费（商家填写）  US$ __________",

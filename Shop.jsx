@@ -26,6 +26,7 @@ import {
   inquirySummary,
   isLoose,
   deliveryEstimate,
+  deliveredYuan,
   deliveryText,
   itemDelivery,
   serviceNote,
@@ -46,6 +47,8 @@ import {
   weightLabel,
   withKg,
 } from "./shipping-weights.js";
+import { ExchangeProvider, RateNotice, useExchange } from "./ExchangeRate.jsx";
+import { yuan } from "./exchange-rate.js";
 import "./shop.css";
 
 const metrics = [
@@ -442,10 +445,10 @@ function IntakeForm({ product, onLog, onBack }) {
   );
 }
 
-function downloadInquiry(cart, region, readings) {
+function downloadInquiry(cart, region, readings, fx) {
   const link = document.createElement("a");
   const url = URL.createObjectURL(
-    new Blob(["\uFEFF", inquirySummary(cart, region, readings)], {
+    new Blob(["\uFEFF", inquirySummary(cart, region, readings, fx)], {
       type: "text/plain;charset=utf-8",
     }),
   );
@@ -646,12 +649,30 @@ function ShippingPanel({ lines, readings, onChange, shipment }) {
   );
 }
 
+function YuanDelivery({ total, item, quantity }) {
+  const { fx } = useExchange();
+  const rows = deliveredYuan(total, fx, item, quantity);
+  if (!rows.length) return null;
+  return (
+    <span className="rs-yuan">
+      {rows.map(([label, amount]) => (
+        <span key={label}>
+          <span>{label}约</span>
+          <b>{amount}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function DeliveryCard({ item }) {
+  const { fx } = useExchange();
   const full = caseOption(item);
   const estimate = itemDelivery(full);
   const text = deliveryText(estimate);
   return (
     <>
+      <YuanDelivery total={estimate.total} item={full} quantity={1} />
       <WeightLabel item={item} />
       <div className="rs-delivery-card">
         <span className="rs-box-line">
@@ -660,7 +681,12 @@ function DeliveryCard({ item }) {
             <> · 打包约 {pounds(estimate.shipment.lb)}</>
           )}
         </span>
-        <span>包税直邮 {text.freight}</span>
+        <span>
+          包税直邮 {text.freight}
+          {fx && estimate.fee != null && (
+            <span className="rs-approx"> ≈ {yuan(estimate.fee, fx)}</span>
+          )}
+        </span>
         {!estimate.status && (
           <span>
             到家约 <b>{text.total}</b> / {full.packUnit}
@@ -671,19 +697,20 @@ function DeliveryCard({ item }) {
   );
 }
 
-function DeliveryBreakdown({ estimate, selected, quantity, loose = false }) {
+function DeliveryBreakdown({
+  estimate,
+  selected,
+  quantity,
+  loose = false,
+  line,
+}) {
+  const { fx } = useExchange();
   const amounts = deliveryText(estimate);
   const { shipment, total, domestic } = estimate;
   const units =
     selected && (selected.packUnit === "箱" ? usPrice(selected).units : 1);
   const perCarton = selected && total != null && quantity * units > 1;
-  const unitName =
-    selected &&
-    (selected.packUnit === "箱"
-      ? selected.group === "浓缩蛋白液"
-        ? "袋"
-        : "盒"
-      : selected.packUnit);
+  const unitName = selected?.innerUnit || selected?.packUnit;
   return (
     <div className="rs-delivery-breakdown" aria-live="polite">
       <div className="rs-cost-row">
@@ -692,11 +719,21 @@ function DeliveryBreakdown({ estimate, selected, quantity, loose = false }) {
             ? quantity + " " + selected.packUnit + "商品价"
             : "商品参考合计"}
         </span>
-        <b>{usd(estimate.subtotal)}</b>
+        <b>
+          {usd(estimate.subtotal)}
+          {fx && (
+            <span className="rs-approx"> ≈ {yuan(estimate.subtotal, fx)}</span>
+          )}
+        </b>
       </div>
       <div className="rs-cost-row">
         <span>包税直邮费</span>
-        <b>{amounts.freight}</b>
+        <b>
+          {amounts.freight}
+          {fx && estimate.fee != null && (
+            <span className="rs-approx"> ≈ {yuan(estimate.fee, fx)}</span>
+          )}
+        </b>
       </div>
       {domestic && (
         <small className="rs-rate-basis">
@@ -721,10 +758,16 @@ function DeliveryBreakdown({ estimate, selected, quantity, loose = false }) {
           到家折合 {usd(Math.round(total / (quantity * units)))} / {unitName}
         </span>
       )}
+      <YuanDelivery
+        total={total}
+        item={selected || line?.item}
+        quantity={quantity || line?.quantity}
+      />
       <div className="rs-cost-row rs-fee-line">
         <span>代购费</span>
         <b>每单另报，未计入</b>
       </div>
+      <RateNotice compact />
       <small>{estimate.notes}</small>
       {loose && <small>散件按整箱比例估算，能否拆售及实际单价待确认。</small>}
     </div>
@@ -732,6 +775,7 @@ function DeliveryBreakdown({ estimate, selected, quantity, loose = false }) {
 }
 
 function PriceTag({ item, order }) {
+  const { fx } = useExchange();
   const detail = Boolean(order);
   const { cents, units, store, source } = usPrice(item);
   return (
@@ -751,7 +795,12 @@ function PriceTag({ item, order }) {
           </b>
         )}
       </div>
-      {units > 1 && <span className="rs-each">{perUnitLabel(item)}</span>}
+      {fx && (
+        <span className="rs-goods-yuan">
+          商品约 {yuan(cents, fx)} / {units > 1 ? "箱" : "瓶"}
+        </span>
+      )}
+      {units > 1 && <span className="rs-each">商品{perUnitLabel(item)}</span>}
       {detail ? (
         <>
           <ParcelWeight
@@ -783,6 +832,7 @@ function PriceTag({ item, order }) {
 }
 
 function InquiryAction({ product, add, order }) {
+  const { fx } = useExchange();
   const { wholeCase, setWholeCase, quantity, setQuantity, selected, estimate } =
     order;
   const units = usPrice(product).units;
@@ -820,9 +870,14 @@ function InquiryAction({ product, add, order }) {
       <div className="rs-ask-amount">
         <small aria-live="polite">
           {quantity} {selected.packUnit}{" "}
-          {estimate.status || "到家约 " + deliveryText(estimate).total}
+          {estimate.status ||
+            "到家约 " +
+              (fx ? yuan(estimate.total, fx) : deliveryText(estimate).total)}
         </small>
         <small aria-live="polite" className="rs-ask-weight">
+          {fx && estimate.total != null && (
+            <span>{deliveryText(estimate).total} · </span>
+          )}
           代购费另报
         </small>
         <button
@@ -1042,6 +1097,7 @@ function SupplementTable({ products }) {
 }
 
 function ProductComparison({ startGroup, targets, demo }) {
+  const { fx } = useExchange();
   const [showVitamins, setVitamins] = useState(startGroup === "肾用维生素");
   const [pair, setPair] = useState(
     startGroup === "浓缩蛋白液"
@@ -1077,6 +1133,7 @@ function ProductComparison({ startGroup, targets, demo }) {
           维生素
         </button>
       </div>
+      <RateNotice compact />
       <div className="rs-compare-choices">
         {products.map((product, index) => (
           <label key={index}>
@@ -1101,10 +1158,15 @@ function ProductComparison({ startGroup, targets, demo }) {
               ))}
             </select>
             <span className="rs-compare-price">{retailLabel(product)}</span>
-            <DeliveryCard item={product} />
-            {usPrice(product).units > 1 && (
-              <span className="rs-each">{perUnitLabel(product)}</span>
+            {fx && (
+              <span className="rs-goods-yuan">
+                商品约 {yuan(usPrice(product).cents, fx)}
+              </span>
             )}
+            {usPrice(product).units > 1 && (
+              <span className="rs-each">商品{perUnitLabel(product)}</span>
+            )}
+            <DeliveryCard item={product} />
           </label>
         ))}
       </div>
@@ -1169,7 +1231,16 @@ function matches(item, query) {
     .every((term) => index.includes(term));
 }
 
-export default function Shop({ profile, notify, onLog, demo = false }) {
+export default function Shop(props) {
+  return (
+    <ExchangeProvider>
+      <ShopContent {...props} />
+    </ExchangeProvider>
+  );
+}
+
+function ShopContent({ profile, notify, onLog, demo = false }) {
+  const { fx } = useExchange();
   const [cart, setCart] = useState(readCart);
   const [readings, setReadings] = useState(readMeasurements);
   function saveMeasurements(next) {
@@ -1452,10 +1523,11 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
         <span>美国零售参考价 · {priceDate}</span>
         <span>{shippingNote}</span>
         <span className="rs-route-notice">
-          寄往中国大陆，含关税和到家派送。每个包裹的直邮纸箱和填充物另按{" "}
-          {defaultBoxLb} 磅估重，已计入运费。{serviceNote}
+          中国大陆包税到家，纸箱和填充物每包按 {defaultBoxLb}{" "}
+          磅估重，已计入运费。{serviceNote}
         </span>
       </div>
+      <RateNotice />
       <div className="rs-searchbar">
         <label className="rs-search">
           <Search size={18} />
@@ -1659,6 +1731,12 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                         {quantity} {item.packUnit} ·{" "}
                         {isLoose(item) ? "折合约 " : ""}
                         {usd(cents)}
+                        {fx && (
+                          <span className="rs-approx">
+                            {" "}
+                            ≈ {yuan(cents, fx)}
+                          </span>
+                        )}
                       </div>
                       <small className="rs-cart-weight">
                         {validReading(readings[item.id])
@@ -1699,7 +1777,11 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                 onChange={saveMeasurements}
               />
               <div className="rs-cart-delivery">
-                <DeliveryBreakdown estimate={cartDelivery} loose={loose} />
+                <DeliveryBreakdown
+                  estimate={cartDelivery}
+                  loose={loose}
+                  line={cartLines.length === 1 ? cartLines[0] : null}
+                />
               </div>
               <div className="rs-note">
                 <Package size={20} aria-hidden="true" />
@@ -1735,7 +1817,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                     type="button"
                     className={publicTrial ? "rs-solid" : "rs-outline"}
                     onClick={() => {
-                      downloadInquiry(cart, region, readings);
+                      downloadInquiry(cart, region, readings, fx);
                       notify?.("已生成询价清单文件");
                     }}
                   >
