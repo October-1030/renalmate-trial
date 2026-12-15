@@ -37,6 +37,7 @@ import {
   usPrice,
 } from "./us-prices.js";
 import {
+  defaultBoxLb,
   lineWeight,
   packageWeight,
   pounds,
@@ -554,22 +555,66 @@ function WeightEntry({ label, value, placeholder, change }) {
   );
 }
 
-function ShippingPanel({ lines, readings, onChange, shipment }) {
+function ParcelWeight({ shipment, extra, onExtra, children }) {
   return (
-    <section className="rs-shipping-panel">
+    <section className="rs-shipping-panel" aria-label="直邮包裹重量">
+      <div className="rs-load-summary">
+        <span>{shipment.goodsTitle}</span>
+        <b>{pounds(shipment.goodsLb)}</b>
+      </div>
+      <div className="rs-outer-box">
+        <WeightEntry
+          label={
+            <>
+              外箱和填充物 <em>{shipment.extraLabel}</em>
+            </>
+          }
+          placeholder={String(defaultBoxLb)}
+          value={extra}
+          change={onExtra}
+        />
+        <div className="rs-box-help">
+          <span>
+            {shipment.estimatedExtra ? (
+              <>
+                每包估重 {defaultBoxLb} 磅，可改填纸箱、胶带和填充物的合计重量。
+              </>
+            ) : (
+              <>填写值替代每包 {defaultBoxLb} 磅估重，只计一次。</>
+            )}
+          </span>
+          {!shipment.estimatedExtra && (
+            <button type="button" onClick={() => onExtra("")}>
+              恢复估重
+            </button>
+          )}
+        </div>
+      </div>
       <div aria-live="polite">
         <div className="rs-load-summary">
-          <strong>{shipment.title}</strong>
-          <b>{withKg(shipment.lb)}</b>
+          <strong>打包后总重</strong>
+          <b>{shipment.incomplete ? "待补重量" : withKg(shipment.lb)}</b>
         </div>
         <p className={shipment.incomplete ? "rs-weight-alert" : ""}>
           {shipment.notes}
         </p>
       </div>
+      {children}
+    </section>
+  );
+}
+
+function ShippingPanel({ lines, readings, onChange, shipment }) {
+  return (
+    <ParcelWeight
+      shipment={shipment}
+      extra={readings.extra}
+      onExtra={(extra) => onChange({ ...readings, extra })}
+    >
       <details>
-        <summary>填写实称重量和额外包装</summary>
+        <summary>填写商品原包装实称重量</summary>
         <p>
-          每项只填一件的重量，清单会乘以数量。留空使用商品参考值。填写结果保存在本机清单中。
+          每项只填一件含原包装的重量，不含直邮外箱。留空使用参考值。清单会乘以数量，填写结果保存在本机。
         </p>
         {lines.map(({ item }) => {
           const lb = lineWeight(item, 1).lb;
@@ -585,26 +630,19 @@ function ShippingPanel({ lines, readings, onChange, shipment }) {
             />
           );
         })}
-        <WeightEntry
-          label="整单额外包装"
-          placeholder="可选"
-          value={readings.extra}
-          change={(v) => onChange({ ...readings, extra: v })}
-        />
-        <p>
-          只填原包装外新增的纸箱和填充物。调整商品或数量后，额外包装重量会清空，请重新填写。
-        </p>
-        {Object.values(readings).some(Boolean) && (
+        {lines.some(({ item }) => readings[item.id]) && (
           <button
             className="rs-outline"
             type="button"
-            onClick={() => onChange({})}
+            onClick={() =>
+              onChange(readings.extra ? { extra: readings.extra } : {})
+            }
           >
-            恢复参考重量
+            恢复商品参考重量
           </button>
         )}
       </details>
-    </section>
+    </ParcelWeight>
   );
 }
 
@@ -613,14 +651,23 @@ function DeliveryCard({ item }) {
   const estimate = itemDelivery(full);
   const text = deliveryText(estimate);
   return (
-    <div className="rs-delivery-card">
-      <span>包税直邮 {text.freight}</span>
-      {!estimate.status && (
-        <span>
-          到家约 <b>{text.total}</b> / {full.packUnit}
+    <>
+      <WeightLabel item={item} />
+      <div className="rs-delivery-card">
+        <span className="rs-box-line">
+          外箱估重 {defaultBoxLb} 磅
+          {estimate.shipment.lb != null && (
+            <> · 打包约 {pounds(estimate.shipment.lb)}</>
+          )}
         </span>
-      )}
-    </div>
+        <span>包税直邮 {text.freight}</span>
+        {!estimate.status && (
+          <span>
+            到家约 <b>{text.total}</b> / {full.packUnit}
+          </span>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -707,6 +754,11 @@ function PriceTag({ item, order }) {
       {units > 1 && <span className="rs-each">{perUnitLabel(item)}</span>}
       {detail ? (
         <>
+          <ParcelWeight
+            shipment={order.estimate.shipment}
+            extra={order.extra}
+            onExtra={order.setExtra}
+          />
           <DeliveryBreakdown
             estimate={order.estimate}
             selected={order.selected}
@@ -748,6 +800,7 @@ function InquiryAction({ product, add, order }) {
                   if (wholeCase !== isCase) {
                     setWholeCase(isCase);
                     setQuantity(1);
+                    order.setExtra("");
                   }
                 }}
               >
@@ -775,7 +828,7 @@ function InquiryAction({ product, add, order }) {
         <button
           type="button"
           className="rs-solid"
-          onClick={() => add(selected, quantity)}
+          onClick={() => add(selected, quantity, order.extra)}
         >
           <Plus size={17} />
           加入询价清单
@@ -811,7 +864,6 @@ function ProductCard({ family, item, onPick, onOpen }) {
           {item.flavor} · {item.pack}
         </p>
         <PriceTag item={item} />
-        <WeightLabel item={item} />
         <div className="rs-facts">
           {item.vitamins ? (
             item.highlights.map((nutrient) => {
@@ -1050,7 +1102,6 @@ function ProductComparison({ startGroup, targets, demo }) {
             </select>
             <span className="rs-compare-price">{retailLabel(product)}</span>
             <DeliveryCard item={product} />
-            <WeightLabel item={product} />
             {usPrice(product).units > 1 && (
               <span className="rs-each">{perUnitLabel(product)}</span>
             )}
@@ -1318,15 +1369,17 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
     setPanel(nextPanel);
   }
 
-  function updateCart(id, value) {
+  function updateCart(id, value, firstBox) {
     const next = { ...cart };
     if (value > 0) next[id] = Math.min(99, value);
     else delete next[id];
     setCart(next);
     const retained = { ...readings };
     if (value <= 0) delete retained[id];
-    if (retained.extra) notify?.("商品数量已变动，请重新核对额外包装重量。");
+    if (retained.extra)
+      notify?.("清单有变化，外箱已恢复每包 " + defaultBoxLb + " 磅估重。");
     delete retained.extra;
+    if (!count && firstBox) retained.extra = firstBox;
     saveMeasurements(retained);
     try {
       localStorage.setItem(cartKey, JSON.stringify(next));
@@ -1335,14 +1388,17 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
     }
   }
 
-  function add(item, value) {
+  function add(item, value, box) {
     const current = cart[item.id] || 0;
     if (current + value > 99) {
       notify?.("每款最多可加入 99 件，请调整数量。");
       return;
     }
-    updateCart(item.id, current + value);
-    notify?.(`已将 ${value} ${item.packUnit} ${item.shortName} 加入询价清单`);
+    updateCart(item.id, current + value, box);
+    if (count && (box || readings.extra))
+      notify?.("已加入清单，合寄外箱按 " + defaultBoxLb + " 磅重新估算。");
+    else
+      notify?.(`已将 ${value} ${item.packUnit} ${item.shortName} 加入询价清单`);
     setPanel("cart");
   }
 
@@ -1396,7 +1452,8 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
         <span>美国零售参考价 · {priceDate}</span>
         <span>{shippingNote}</span>
         <span className="rs-route-notice">
-          寄往中国大陆，含关税和到家派送。{serviceNote}
+          寄往中国大陆，含关税和到家派送。每个包裹的直邮纸箱和填充物另按{" "}
+          {defaultBoxLb} 磅估重，已计入运费。{serviceNote}
         </span>
       </div>
       <div className="rs-searchbar">
@@ -1482,7 +1539,7 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
       <div className="rs-note">
         <ShieldCheck size={21} aria-hidden="true" />
         <p>
-          商品按一箱或一瓶单独寄送估算。合寄、拆包及加固后，以实称和商家确认为准。价格和库存会变动。
+          单箱或单瓶按独立包裹估算。多件合寄可在询价清单里一起算，每包只加一次外箱重量。实际费用以打包实称和商家报价为准。
         </p>
       </div>
 
@@ -1604,7 +1661,9 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                         {usd(cents)}
                       </div>
                       <small className="rs-cart-weight">
-                        {validReading(readings[item.id]) ? "按实称" : "参考重"}{" "}
+                        {validReading(readings[item.id])
+                          ? "原包装实称"
+                          : "含原包装"}{" "}
                         {pounds(lineWeight(item, quantity, readings).lb)}
                       </small>
                       <Quantity
@@ -1633,15 +1692,15 @@ export default function Shop({ profile, notify, onLog, demo = false }) {
                   placeholder="例如：中国大陆、美国"
                 />
               </label>
-              <div className="rs-cart-delivery">
-                <DeliveryBreakdown estimate={cartDelivery} loose={loose} />
-              </div>
               <ShippingPanel
                 lines={cartLines}
                 readings={readings}
                 shipment={cartDelivery.shipment}
                 onChange={saveMeasurements}
               />
+              <div className="rs-cart-delivery">
+                <DeliveryBreakdown estimate={cartDelivery} loose={loose} />
+              </div>
               <div className="rs-note">
                 <Package size={20} aria-hidden="true" />
                 <p>
@@ -1721,12 +1780,15 @@ function ProductDetails({
   const [wholeCase, setWholeCase] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const selected = wholeCase ? caseOption(product) : product;
-  const estimate = itemDelivery(selected, quantity);
+  const [extra, setExtra] = useState("");
+  const estimate = itemDelivery(selected, quantity, { extra });
   const order = {
     wholeCase,
     setWholeCase,
     quantity,
     setQuantity,
+    extra,
+    setExtra,
     selected,
     estimate,
   };

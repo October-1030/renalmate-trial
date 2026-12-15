@@ -126,7 +126,7 @@ export function deliveryEstimate(lines, readings = {}, region = "") {
   if (!domestic) notes.push("A 线仅用于寄往中国大陆的估算。");
   else {
     notes.push(
-      "美国寄往中国大陆，按单包实重估算，含关税和到家派送。拆包时每包单独起算。",
+      "美国寄往中国大陆，含关税和到家派送。合寄共用一个外箱，拆包请分开估算。",
     );
     if (lines.some(({ item }) => (item.productId ?? item.id) === "prosource"))
       notes.push("浓缩蛋白液暂按 A 线试算，寄送前需确认。");
@@ -143,10 +143,11 @@ export function deliveryEstimate(lines, readings = {}, region = "") {
   };
 }
 
-export function itemDelivery(item, quantity = 1) {
-  return deliveryEstimate([
-    { item, quantity, cents: lineCents(item, quantity) },
-  ]);
+export function itemDelivery(item, quantity = 1, readings = {}) {
+  return deliveryEstimate(
+    [{ item, quantity, cents: lineCents(item, quantity) }],
+    readings,
+  );
 }
 
 export function deliveryText(estimate) {
@@ -238,7 +239,7 @@ export function inquirySummary(cart, region, readings = {}) {
         "商品参考小计 " + usd(cents),
         weightLabel(product) +
           (pack.dimensions ? " · 原箱尺寸 " + pack.dimensions + " 英寸" : ""),
-        "该项参考重 " +
+        "该项含原包装 " +
           withKg(row.lb) +
           (row.measured
             ? "（按填写的实称重量）"

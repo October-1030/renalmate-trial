@@ -141,6 +141,10 @@ export function lineWeight(item, quantity, readings = {}) {
   };
 }
 
+// The forwarding carton and filler go around all retail packs in one parcel.
+// A scale reading replaces this estimate; it is never added on top of it.
+export const defaultBoxLb = 1;
+
 export function shippingEstimate(lines, readings = {}) {
   let sum = 0;
   let loose = false;
@@ -151,28 +155,47 @@ export function shippingEstimate(lines, readings = {}) {
     else sum += row.lb;
     if (row.loose) loose = true;
   }
-  const extra = validReading(readings.extra) ? Number(readings.extra) : 0;
-  const incomplete = missing.length > 0 || Boolean(readings.extra && !extra);
-  const lb = lines.length === missing.length ? null : sum + extra;
-  const title = incomplete ? "已知部分重量" : "参考总重";
+  const goodsLb = lines.length === missing.length ? null : sum;
+  const estimatedExtra = readings.extra == null || readings.extra === "";
+  const extra = estimatedExtra
+    ? defaultBoxLb
+    : validReading(readings.extra)
+      ? Number(readings.extra)
+      : null;
+  const incomplete = goodsLb == null || missing.length > 0 || extra == null;
+  const lb = incomplete ? null : goodsLb + extra;
+  const goodsTitle = missing.length
+    ? "商品含原包装（已知部分）"
+    : "商品含原包装";
+  const extraLabel = estimatedExtra
+    ? "估重"
+    : extra == null
+      ? "请核对"
+      : "按填写值";
   return {
+    goodsLb,
+    goodsTitle,
     lb,
     extra,
+    estimatedExtra,
+    extraLabel,
     missing,
     incomplete,
-    title,
-    summary: title + " " + withKg(lb),
+    summary: [
+      goodsTitle + " " + withKg(goodsLb),
+      "直邮外箱和填充物 " +
+        (extra == null ? "重量无效" : pounds(extra)) +
+        "（" +
+        extraLabel +
+        "，每包只计一次）",
+      "打包后总重 " + (incomplete ? "待补重量" : withKg(lb)),
+    ].join("\r\n"),
     notes: [
       ...(missing.length
-        ? ["未计入 " + missing.join("、") + "，请补实称重量。"]
+        ? ["缺少 " + missing.join("、") + " 的原包装重量，请在清单中补填。"]
         : []),
       ...(loose ? ["散件按原箱重量比例估算。"] : []),
-      ...(extra
-        ? ["已加额外包装 " + pounds(extra) + "。"]
-        : readings.extra
-          ? ["额外包装重量无效，未计入。"]
-          : ["未计额外加固包装。"]),
-      "直邮计费重以承运商复核为准。",
+      "最终运费以承运商复核的打包实重为准。",
     ].join(""),
   };
 }

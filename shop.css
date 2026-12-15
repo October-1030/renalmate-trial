@@ -979,6 +979,9 @@
   font-size: 13px;
   color: #4d6358;
 }
+.rs-delivery-card .rs-box-line {
+  flex-basis: 100%;
+}
 .rs-delivery-card span:last-child {
   color: #12634b;
   font-weight: 600;
@@ -1173,6 +1176,48 @@
   padding: 12px;
   color: #264f41;
   font-size: 14px;
+}
+.rs-price-detail .rs-shipping-panel {
+  background: #fffefa;
+  border-color: #e8dfcc;
+  margin-top: 6px;
+}
+.rs-outer-box {
+  margin: 7px 0 9px;
+  padding: 6px 0 9px;
+  border-block: 1px solid #dfebe1;
+}
+.rs-outer-box .rs-weight-entry {
+  padding: 0;
+  border: none;
+}
+.rs-outer-box em {
+  display: inline-block;
+  font-size: 12px;
+  font-style: normal;
+  background: #f8edd7;
+  color: #80511b;
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.rs-outer-box input::placeholder {
+  opacity: 1;
+  color: #466256;
+}
+.rs-box-help {
+  color: #506b60;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.rs-box-help button {
+  color: #14614a;
+  text-decoration: underline;
+  font-size: inherit;
+  font-weight: 600;
+  background: none;
+  border: none;
+  padding: 4px;
 }
 .rs-load-summary {
   display: flex;

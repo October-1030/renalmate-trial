@@ -35,23 +35,56 @@ test("Every reference uses the matching bottle or case count and a source", () =
   }
 });
 test("US carton weights depend on the flavor and the selected package", () => {
-  assert.equal(estimate({ "nepro-case-24": 2 }).lb, 29.532);
-  assert.equal(estimate({ "nepro-berry-case-24": 1 }).lb, 14.85);
-  assert.equal(estimate({ "nepro-pecan-case-24": 1 }).lb, 14.917);
-  assert.equal(estimate({ "novasource-case-24": 1 }).lb, 15.09);
-  assert.equal(estimate({ "kate-renal-case-12": 1 }).lb, 8);
-  assert.equal(estimate({ "prosource-case-100": 1 }).lb, 9.11);
+  const cases = {
+    "nepro-case-24": 14.766,
+    "nepro-berry-case-24": 14.85,
+    "nepro-pecan-case-24": 14.917,
+    "novasource-case-24": 15.09,
+    "novasource-strawberry-case-24": 15.1,
+    "novasource-cafe-case-24": 15.1,
+    "kate-renal-case-12": 8,
+    "prosource-case-100": 9.11,
+  };
+  for (const [id, lb] of Object.entries(cases)) {
+    const shipment = estimate({ [id]: 1 });
+    assert.equal(shipment.goodsLb, lb, id);
+    assert.equal(shipment.lb, lb + 1, id);
+  }
   const single = lineWeight(byId("nepro"), 1);
   assert.ok(single.loose);
   assert.equal(single.lb, 14.766 / 24);
   assert.match(withKg(14.766), /6\.70 kg/);
 });
+test("Each parcel adds one default pound, even after clearing a manual reading", () => {
+  const cart = { "nepro-case-24": 2, "mason-renal": 1 };
+  for (const inputs of [{}, { extra: "" }]) {
+    const parcel = estimate(cart, inputs);
+    assert.equal(parcel.extra, 1);
+    assert.equal(parcel.estimatedExtra, true);
+    assert.ok(Math.abs(parcel.goodsLb - 29.737) < 1e-9);
+    assert.ok(Math.abs(parcel.lb - 30.737) < 1e-9);
+    assert.match(parcel.summary, /原包装.*29\.737 磅/);
+    assert.match(parcel.summary, /外箱和填充物.*1(?:\.00)? 磅/);
+    assert.match(parcel.summary, /估重/);
+    assert.match(parcel.summary, /打包后.*30\.737 磅/);
+    assert.ok(parcel.summary.split("\n").length >= 3);
+    assert.ok(inquirySummary(cart, "", inputs).includes(parcel.summary));
+  }
+  const explicit = estimate(cart, { extra: "1" });
+  assert.equal(explicit.estimatedExtra, false);
+  assert.equal(explicit.extra, 1);
+  assert.match(explicit.summary, /填写/);
+});
 test("Unknowns stay visible and cannot be mistaken for a zero-weight product", () => {
+  assert.equal(estimate({}).lb, null);
+  assert.equal(estimate({}, { extra: "1.5" }).lb, null);
   assert.equal(estimate({ renaplex: 1 }).lb, null);
   const partial = estimate({ renaplex: 1, "mason-renal": 2 });
-  assert.equal(partial.lb, 0.41);
+  assert.equal(partial.goodsLb, 0.41);
+  assert.equal(partial.lb, null);
   assert.ok(partial.incomplete);
   assert.match(partial.summary, /已知部分/);
+  assert.match(partial.summary, /0\.41 磅/);
   assert.match(partial.notes, /RenaPlex/);
   for (const input of [
     "0",
@@ -62,9 +95,15 @@ test("Unknowns stay visible and cannot be mistaken for a zero-weight product", (
     "1e5",
     "Infinity",
     " ",
-  ])
+  ]) {
     assert.equal(validReading(input), false);
-  assert.ok(estimate({ "mason-renal": 1 }, { extra: "-5" }).incomplete);
+    const parcel = estimate({ "mason-renal": 1 }, { extra: input });
+    assert.ok(parcel.incomplete, input);
+    assert.equal(parcel.goodsLb, 0.205, input);
+    assert.equal(parcel.extra, null, input);
+    assert.equal(parcel.estimatedExtra, false, input);
+    assert.equal(parcel.lb, null, input);
+  }
   assert.equal(
     estimate({ "mason-renal": 1 }, { "mason-renal": "bad" }).lb,
     null,
@@ -80,10 +119,16 @@ test("Measured unit weights multiply once and extra packing applies once per shi
   };
   const shipment = estimate(cart, readings);
   assert.ok(!shipment.incomplete);
+  assert.equal(shipment.estimatedExtra, false);
+  assert.equal(shipment.extra, 1.1);
+  assert.ok(Math.abs(shipment.goodsLb - 31.3) < 1e-9);
+  assert.ok(Math.abs(shipment.lb - 32.4) < 1e-9);
+  assert.match(shipment.summary, /原包装.*31\.30 磅/);
+  assert.match(shipment.summary, /外箱和填充物.*1\.10 磅/);
+  assert.match(shipment.summary, /填写/);
   assert.match(shipment.summary, /32\.40 磅/);
   const text = inquirySummary(cart, "", readings);
   assert.ok(text.includes(shipment.summary));
   assert.ok(text.includes("实称"));
-  assert.ok(text.includes("额外包装 1.10 磅"));
   assert.equal(estimate(cart).incomplete, true);
 });
